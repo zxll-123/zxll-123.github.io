@@ -461,20 +461,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </a>
         </div>
-        <ul class="hero-meta">
-          <li>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
-            中国 · 杭州（远程优先）
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v12H3z"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-            7 年工程经验
-          </li>
-          <li>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
-            UTC+8 · 随时可约
-          </li>
-        </ul>
       </div>
 
       <div class="terminal" aria-hidden="true">
@@ -518,14 +504,14 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       <h2 data-reveal>有想法？<br><span class="grad-text">一起做点有意思的事</span></h2>
       <p data-reveal>聊项目、聊技术、或者只是交换一个想法，都欢迎。通常 24 小时内回复。</p>
       <div class="contact-actions" data-reveal>
-        <button class="btn btn-primary" data-copy="3988210991@qq.com" type="button">
+        <button class="btn btn-primary" data-copy-b64="Mzk4ODIxMDk5MUBxcS5jb20=" type="button">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg>
           复制邮箱
         </button>
-        <a class="btn btn-ghost" href="mailto:3988210991@qq.com">写封邮件</a>
+        <a class="btn btn-ghost" data-mail href="javascript:void(0)">写封邮件</a>
       </div>
       <p class="mail-chip" data-reveal>
-        <span class="dot" style="width:6px;height:6px"></span>3988210991@qq.com
+        <span class="dot" style="width:6px;height:6px"></span>邮箱已隐藏防爬取，点上方按钮获取
       </p>
       <div class="socials" data-reveal>
         <a href="https://x.com/" target="_blank" rel="noopener" aria-label="X">
@@ -534,7 +520,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
         <a href="https://juejin.cn/" target="_blank" rel="noopener" aria-label="掘金">
           <svg viewBox="0 0 24 24"><path d="M12 2 3 9l9 6 9-6-9-7zm0 8.6L6.2 6.9 12 3.2l5.8 3.7L12 10.6zM3 13.4l9 6 9-6-2.2-1.4L12 16.2 5.2 12 3 13.4zm0 3.7 9 6 9-6-2.2-1.5L12 19.9 5.2 15.6 3 17.1z"/></svg>
         </a>
-        <a href="mailto:3988210991@qq.com" aria-label="Email">
+        <a data-mail href="javascript:void(0)" aria-label="Email">
           <svg viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3h15A2.5 2.5 0 0 1 22 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18.5v-13zm2.2-.3 7.8 6 7.8-6H4.2z"/></svg>
         </a>
       </div>
@@ -735,9 +721,14 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
   }
-  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
+  function b64d(v) { try { return atob(v || ''); } catch (e) { return ''; } }
+  var EMAIL = b64d('Mzk4ODIxMDk5MUBxcS5jb20=');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mail]'), function (a) {
+    if (EMAIL) a.setAttribute('href', 'mailto:' + EMAIL);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy], [data-copy-b64]'), function (btn) {
     btn.addEventListener('click', function () {
-      var text = btn.getAttribute('data-copy');
+      var text = btn.getAttribute('data-copy') || b64d(btn.getAttribute('data-copy-b64'));
       function fallback() {
         var ta = document.createElement('textarea');
         ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
