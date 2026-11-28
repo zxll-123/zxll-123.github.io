@@ -1066,13 +1066,13 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     parts.push({
       x: (left ? rect.left - 1 - Math.random() * 9 : rect.right + 1 + Math.random() * 9),
       y: rect.top + rect.height * (.03 + frac * .9),
-      vx: dir * (.05 + Math.random() * Math.random() * .34),   // 快慢差得很开，才不齐
-      vy: quick ? .05 + Math.random() * .12 : -.02 + Math.random() * .3,
+      vx: dir * (.008 + Math.random() * Math.random() * .06), // 只带一点点外扩，主要是往下掉
+      vy: quick ? .06 + Math.random() * .1 : .08 + Math.random() * .26,
       s: .8 + Math.random() * Math.random() * 1.9,
       t: -(Math.random() * Math.random() * 120),     // 随机迟到，不是同时冒出来
       life: quick ? 100 + Math.random() * 110 : 380 + Math.random() * 720,
       fl: 1,
-      wob: Math.random() * 1.6,                      // 横向抖动幅度，像被电场拉歪
+      wob: Math.random() * .45,                      // 横向只轻轻抖一下
       ph: Math.random() * 6.28,
       dir: dir,
       boom: boom && !quick ? 60 + Math.random() * 240 : 0,
@@ -1084,16 +1084,15 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   function crackle(p) {
     var n = 5 + Math.floor(Math.random() * 4);
     for (var i = 0; i < n; i++) {
-      var ang = Math.PI * 2 * (i / n) + Math.random() * .8;
-      // 炸开的碎火星只许朝外散，别往字里钻
-      if (p.dir && Math.cos(ang) * p.dir < -.35) ang = Math.PI - ang;
-      var sp = .13 + Math.random() * .3;
+      // 只朝下方 ±55° 的扇形炸开：往下掉、轻轻分开，不往四面八方飞
+      var ang = Math.PI / 2 + (Math.random() - .5) * 1.9;
+      var sp = .05 + Math.random() * .13;
       parts.push({
         x: p.x, y: p.y,
-        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - .05,
+        vx: Math.cos(ang) * sp, vy: Math.abs(Math.sin(ang)) * sp + .02,
         s: .4 + Math.random() * Math.random() * .9,
         t: 0, life: 90 + Math.random() * 210,
-        fl: 1, wob: Math.random() * .5, ph: Math.random() * 6.28,
+        fl: 1, wob: Math.random() * .2, ph: Math.random() * 6.28,
         boom: 0, boomed: true
       });
     }
