@@ -936,28 +936,28 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   // ⑤ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
   //    （必须在整块 .word 上做透明度：渐变字靠背景裁字，拆到子元素上会整块不显示）
   var frames = [{ opacity: 1, offset: 0 }];
-  var t = .035;
+  var dips = [];                                   // 每次暗下去的归一化时刻，用来对准漏电爆点
+  var t = .03;
 
-  function blip(off, hold) {
+  function blip(off, hold, gap) {
+    frames.push({ opacity: 1, offset: +Math.max(0, t - gap).toFixed(3) });
     frames.push({ opacity: off, offset: +t.toFixed(3) });
-    var rec = t + hold;
+    dips.push(t);
+    var rec = t + hold;                            // 恢复得慢一点，像灯管余温慢慢回亮
     frames.push({ opacity: 1, offset: +rec.toFixed(3) });
-    t = rec + .012 + Math.random() * .03;
+    t = rec + .06;
   }
 
-  for (var g = 0; g < 2; g++) {                    // 两组抽搐（少一点）
-    var cnt = 2;                                   // 每组就 2 下
-    for (var i = 0; i < cnt && t < .5; i++) {
-      blip(.05 + Math.random() * .22, .014 + Math.random() * .026);   // 一下暗到 5%~27%，15~40ms
-    }
-    t += .17 + Math.random() * .1;                  // 组间空久一点，两处之间隔开
-    if (t > .56) break;
-  }
+  blip(.24 + Math.random() * .16, .075, .05);       // 第 1 下：暗 120ms 左右才慢慢回亮
+  t += .10;
+  blip(.26 + Math.random() * .16, .085, .05);       // 第 2 下
+  t += .12;
 
-  // 最后较真地灭一下，稍长一点，然后起来常亮
-  var d = Math.min(t, .6) + .008;
-  frames.push({ opacity: .06, offset: +d.toFixed(3) });
-  frames.push({ opacity: 1,   offset: +Math.min(d + .07 + Math.random() * .03, .76).toFixed(3) });
+  // 最后狠狠灭一次，暗得久一点，然后一截长常亮
+  var d = Math.min(t + .09, .62);
+  frames.push({ opacity: .14, offset: +d.toFixed(3) });
+  dips.push(d);
+  frames.push({ opacity: 1,   offset: +Math.min(d + .13, .78).toFixed(3) });
   frames.push({ opacity: 1,   offset: 1 });
 
   word.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
@@ -980,18 +980,36 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   var parts = [], raf = null, last = 0;
 
-  function emit(rect, left, frac) {
+  function emit(rect, left, frac, boom) {
     var dir = left ? -1 : 1;
-    var quick = Math.random() < .18;                 // 偶尔一颗特别短命，只在边上闪一下
+    var quick = Math.random() < .14;                 // 偶尔一颗特别短命，只在边上闪一下
     parts.push({
-      x: (left ? rect.left - 1 - Math.random() * 6 : rect.right + 1 + Math.random() * 6),
-      y: rect.top + rect.height * (.06 + frac * .8),
-      vx: dir * (.02 + Math.random() * .07),         // 先横向弹出去
-      vy: quick ? .12 : .18 + Math.random() * .3,    // 一出来就往下坠，才有拖尾
-      s: .7 + Math.random() * .8,
-      t: 0, life: quick ? 130 + Math.random() * 90 : 380 + Math.random() * 560,
-      fl: 1
+      x: (left ? rect.left - 1 - Math.random() * 7 : rect.right + 1 + Math.random() * 7),
+      y: rect.top + rect.height * (.04 + frac * .86),
+      vx: dir * (.07 + Math.random() * .24),         // 先横向甩出去，像被电场弹开
+      vy: quick ? .08 : .02 + Math.random() * .26,   // 先平飞一小段，再被重力拽下去
+      s: .85 + Math.random() * 1.15,
+      t: 0, life: quick ? 120 + Math.random() * 80 : 420 + Math.random() * 620,
+      fl: 1,
+      boom: boom && !quick ? 70 + Math.random() * 190 : 0,   // 飞到半空炸开
+      boomed: false
     });
+  }
+
+  // 空中炸开：一颗裂成一圈细碎火星，径向散开再各自下坠
+  function crackle(p) {
+    var n = 5 + Math.floor(Math.random() * 4);
+    for (var i = 0; i < n; i++) {
+      var ang = Math.PI * 2 * (i / n) + Math.random() * .8;
+      var sp = .13 + Math.random() * .3;
+      parts.push({
+        x: p.x, y: p.y,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - .05,
+        s: .5 + Math.random() * .55,
+        t: 0, life: 110 + Math.random() * 190,
+        fl: 1, boom: 0, boomed: true
+      });
+    }
   }
 
   function step(now) {
@@ -1005,7 +1023,8 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       p.t += dt;
       if (p.t > p.life) { parts.splice(i, 1); continue; }
 
-      p.vy += .0011 * dt;                        // 重力，越落越快
+      if (p.boom && !p.boomed && p.t >= p.boom) { p.boomed = true; crackle(p); }
+      p.vy += .0009 * dt;                        // 重力，越落越快
       p.vx *= .992;
       p.x += p.vx * dt; p.y += p.vy * dt;
 
@@ -1017,7 +1036,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       if (a <= 0) continue;
 
       var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-      var tail = Math.min(sp * 30, 72);              // 速度越快，拖尾越长
+      var tail = Math.min(sp * 34, 86);              // 速度越快，拖尾越长
 
       // 拖尾：细、越往尾部越淡
       if (tail > 1.5) {
@@ -1034,7 +1053,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       }
 
       // 淡光环
-      var hr = p.s * 2.3;
+      var hr = p.s * 2.7;
       var hg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, hr);
       hg.addColorStop(0, 'rgba(185,232,255,' + (a * .26).toFixed(3) + ')');
       hg.addColorStop(1, 'rgba(120,170,255,0)');
@@ -1051,23 +1070,26 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     else { raf = null; last = 0; ctx.clearRect(0, 0, W, H); }
   }
 
-  // 左右两边对等地掉：每轮两边各冒一小簇，纵向位置按格轮换
-  var sparkStep = 0;
-  function sparkLoop() {
+  // 漏电跟闪同步：每次灯一暗，两侧同时爆一大簇电点，部分飞到半空再炸开
+  function burst(strength) {
     if (sparkStop || done) return;
     var rect = word.getBoundingClientRect();
-    if (rect.width) {
-      var n = 1 + (Math.random() < .45 ? 1 : 0);        // 一簇 1~2 颗
-      for (var i = 0; i < n; i++) {                     // 左右各来一簇，数量对等
-        emit(rect, true,  Math.random() * .96);
-        emit(rect, false, Math.random() * .96);
-      }
-      sparkStep++;
-      if (!raf) { last = 0; raf = requestAnimationFrame(step); }
+    if (!rect.width) return;
+    var n = Math.round((5 + Math.random() * 4) * strength);   // 一次 5~9 颗/边
+    for (var i = 0; i < n; i++) {
+      var frac = i / n + Math.random() * (.5 / n);            // 沿字数高度均匀铺开
+      emit(rect, true,  frac, Math.random() < .55);
+      emit(rect, false, frac, Math.random() < .55);
     }
-    sparkTimer = setTimeout(sparkLoop, 330 + Math.random() * 300);
+    if (!raf) { last = 0; raf = requestAnimationFrame(step); }
   }
-  timers.push(setTimeout(sparkLoop, T_BLINK + 60));
+
+  dips.forEach(function (dd, i) {
+    var big = (i === dips.length - 1) ? 1.35 : 1;             // 最后那一灭最狠
+    timers.push(setTimeout(function () { burst(big); }, T_BLINK + dd * BLINK_DUR));
+    // 暗下去之后再补一小撮，像余电还在漏
+    timers.push(setTimeout(function () { burst(.45); }, T_BLINK + dd * BLINK_DUR + 150));
+  });
 
   // 开始擦字就不再加新火花，剩下那几颗在 0.25 秒里烧完
   timers.push(setTimeout(function () {
