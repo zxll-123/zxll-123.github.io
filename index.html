@@ -153,38 +153,26 @@ h2{font-size:clamp(26px,3.2vw,40px);line-height:1.25;letter-spacing:-.02em;margi
 .drawer a{padding:12px 4px;color:var(--muted);font-size:15px;border-bottom:1px solid rgba(255,255,255,.04)}
 .drawer a:last-child{border-bottom:0}
 
-/* ===== 首屏入场：zxll 四个字母化作页面元素 ===== */
-#intro{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center}
+/* ===== 首屏入场：四个字母绕圈 → 合成渐变球 → 球放大铺满 → 主页浮现 ===== */
+#intro{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
+  overflow:hidden;background:var(--bg)}
 html.intro-run #intro{display:flex}
-#intro .intro-bg{position:absolute;inset:0;transition:opacity .62s ease;
-  background:radial-gradient(760px 460px at 50% 44%,rgba(34,211,238,.11),transparent 62%),
-             radial-gradient(680px 420px at 50% 52%,rgba(139,92,246,.13),transparent 66%),var(--bg)}
-html.intro-pull #intro .intro-bg{opacity:0}
-/* 首屏元素先藏起来，等字母飞过去再露 */
-html.intro-run .pill,html.intro-run .hero h1,html.intro-run .hero-actions,html.intro-run .marquee{
-  opacity:0;filter:blur(7px)}
+/* 首屏元素先藏起来，最后一步才浮现 */
+html.intro-run .pill,html.intro-run .hero h1,html.intro-run .hero-actions,html.intro-run .marquee{opacity:0}
 html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.intro-out .marquee{
-  animation:introFade .34s ease both}
-@keyframes introFade{from{opacity:0;filter:blur(7px)}to{opacity:1;filter:blur(0)}}
-#intro .intro-txt{display:flex;gap:.01em;font-family:var(--mono);font-weight:700;
-  font-size:clamp(66px,15vw,148px);line-height:1;letter-spacing:-.01em;will-change:transform}
-#intro .intro-txt span{
-  display:inline-block;opacity:0;transform:translateY(34px) scale(.9);filter:blur(14px);
+  animation:introFade .72s cubic-bezier(.2,.8,.2,1) both}
+@keyframes introFade{
+  from{opacity:0;filter:blur(8px);transform:translateY(10px)}
+  to{opacity:1;filter:blur(0);transform:none}}
+#intro .ring{position:absolute;left:50%;top:50%;width:0;height:0;will-change:transform}
+#intro .ltr{position:absolute;left:0;top:0;font-family:var(--mono);font-weight:700;line-height:1;
+  font-size:clamp(44px,8.2vw,86px);letter-spacing:-.01em;opacity:0;will-change:transform,opacity;
   background:linear-gradient(100deg,#22d3ee 0%,#8b5cf6 55%,#f472b6 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent;
-  animation:ltrIn .66s cubic-bezier(.2,.85,.2,1) forwards;will-change:transform,opacity}
-@keyframes ltrIn{
-  0%{opacity:0;transform:translateY(34px) scale(.9);filter:blur(14px)}
-  62%{opacity:1;filter:blur(0)}
-  100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
-}
-#intro .intro-bar{position:absolute;left:50%;bottom:33%;transform:translateX(-50%);
-  width:min(200px,42vw);height:2px;border-radius:2px;background:rgba(255,255,255,.10);overflow:hidden}
-#intro .intro-bar i{display:block;height:100%;width:0;background:var(--grad);animation:barGo 1s .3s ease forwards}
-@keyframes barGo{to{width:100%}}
-@media (prefers-reduced-motion: reduce){
-  #intro .intro-txt span{animation:none;opacity:1;transform:none;filter:none}
-}
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+#intro .ball{position:absolute;left:50%;top:50%;width:120px;height:120px;border-radius:50%;
+  transform:translate(-50%,-50%) scale(.2);opacity:0;will-change:transform,opacity;
+  background:conic-gradient(from 210deg,#22d3ee,#8b5cf6 42%,#f472b6 72%,#22d3ee);
+  box-shadow:0 0 70px rgba(139,92,246,.55),0 0 150px rgba(34,211,238,.25)}
 
 /* ============ Hero ============ */
 .hero{padding:calc(var(--nav-h) + 76px) 0 0;overflow:hidden}
@@ -450,14 +438,13 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 </head>
 <body>
 <div id="intro" aria-hidden="true">
-  <div class="intro-bg"></div>
-  <div class="intro-txt">
-    <span style="animation-delay:.04s">z</span>
-    <span style="animation-delay:.15s">x</span>
-    <span style="animation-delay:.26s">l</span>
-    <span style="animation-delay:.37s">l</span>
+  <div class="ring">
+    <span class="ltr">z</span>
+    <span class="ltr">x</span>
+    <span class="ltr">l</span>
+    <span class="ltr">l</span>
   </div>
-  <div class="intro-bar"><i></i></div>
+  <div class="ball"></div>
 </div>
 <a class="skip" href="#main">跳到主要内容</a>
 
@@ -790,72 +777,84 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 })();
 </script>
 <script>
-/* 四个字母依次飞向：状态胶囊 → 大标题 → 联系我 → 技术跑马灯，落到谁身上谁亮起来 */
+/* 入场动画编排：甩开成环 → 绕圈 → 螺旋收拢成渐变球 → 球放大铺满 → 主页浮现 */
 (function () {
   var html = document.documentElement;
   if (!html.classList.contains('intro-run')) return;
   var box = document.getElementById('intro');
-  var letters = [].slice.call(box.querySelectorAll('.intro-txt span'));
-  var targets = [
-    document.querySelector('.pill'),
-    document.querySelector('.hero h1'),
-    document.querySelector('.hero-actions .btn'),
-    document.querySelector('.marquee')
-  ];
-  var STAGGER = 150, FLY = 640, HOLD = 940;
+  if (!box) { html.classList.remove('intro-run'); return; }
+
+  var ring    = box.querySelector('.ring');
+  var ball    = box.querySelector('.ball');
+  var letters = [].slice.call(box.querySelectorAll('.ltr'));
+  var R       = Math.min(Math.round(window.innerWidth * 0.19), 150);
+  var ANGLES  = [0, 90, 180, 270];        // z 上 · x 右 · l 下 · l 左
   var done = false, timers = [];
 
   function end() {
     if (done) return;
     done = true;
     timers.forEach(clearTimeout);
-    targets.forEach(function (t) {
-      if (t) { t.style.opacity = ''; t.style.filter = ''; t.style.transition = ''; }
-    });
-    html.classList.remove('intro-run', 'intro-out', 'intro-pull');
+    html.classList.remove('intro-run', 'intro-out');
     if (box && box.parentNode) box.parentNode.removeChild(box);
     try { sessionStorage.setItem('zxll_intro', '1'); } catch (e) {}
   }
 
-  function morph() {
-    html.classList.add('intro-pull');
+  function orbit(i, r) {
+    var a = ANGLES[i];
+    return 'translate(-50%,-50%) rotate(' + a + 'deg) translate(' + r + 'px) rotate(' + (-a) + 'deg)';
+  }
+
+  if (window.HTMLElement.prototype.animate) {
+    // ① 四个字母从中心甩开到四个方位
     letters.forEach(function (el, i) {
-      var t = targets[i];
-      if (!t) return;
-      var a = el.getBoundingClientRect(), b = t.getBoundingClientRect();
-      if (!b.width || !b.height) return;
-
-      var dx = (b.left + b.width / 2) - (a.left + a.width / 2);
-      var dy = (b.top + b.height / 2) - (a.top + a.height / 2);
-      // 等比缩到目标的高度，不做夸张拉扁，避免看起来像糊成一片
-      var sc = Math.min(Math.max(b.height / a.height, .12), 1.1);
-      var to = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')';
-      el.style.animation = 'none';
-      el.style.opacity = '1';
-      el.style.filter = 'none';
-
-      if (el.animate) {
-        el.animate([
-          { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0)', offset: 0 },
-          { transform: to, opacity: 1, filter: 'blur(0)', offset: .7 },
-          { transform: to.replace('scale(' + sc + ')', 'scale(' + (sc * 1.16) + ')'), opacity: 0, filter: 'blur(10px)', offset: 1 }
-        ], { duration: FLY, delay: i * STAGGER, fill: 'both', easing: 'cubic-bezier(.35,0,.35,1)' });
-      } else {
-        el.style.transition = 'transform ' + FLY + 'ms ease, opacity .3s ease ' + (FLY * .7) + 'ms';
-        el.style.transform = to;
-        el.style.opacity = '0';
-      }
-
-      // 字母落到目标位置的同一刻，目标元素本身淡入 —— 观感上就是字母变成了它
-      timers.push(setTimeout(function () {
-        t.style.transition = 'opacity .34s ease, filter .34s ease';
-        t.style.opacity = '1';
-        t.style.filter = 'blur(0)';
-      }, HOLD + i * STAGGER + FLY * .62));
+      el.animate([
+        { transform: 'translate(-50%,-50%) scale(.35)', opacity: 0, filter: 'blur(12px)' },
+        { transform: orbit(i, R) + ' scale(1)', opacity: 1, filter: 'blur(0)' }
+      ], { duration: 520, delay: i * 80, fill: 'both', easing: 'cubic-bezier(.2,.85,.2,1)' });
     });
 
-    var tail = HOLD + 3 * STAGGER + FLY + 260;
-    timers.push(setTimeout(end, tail));
+    // ② 整个环转起来（1.5 圈）
+    ring.animate([
+      { transform: 'rotate(0deg)' },
+      { transform: 'rotate(540deg)' }
+    ], { duration: 920, delay: 620, fill: 'both', easing: 'cubic-bezier(.38,0,.3,1)' });
+
+    // ②b 字母自身反向抵消环的旋转，看起来是"字母在绕圈但脸始终朝上"
+    letters.forEach(function (el) {
+      el.animate([
+        { rotate: '0deg' },
+        { rotate: '-540deg' }
+      ], { duration: 920, delay: 620, fill: 'both', easing: 'cubic-bezier(.38,0,.3,1)' });
+    });
+
+    // ③ 边转边收拢，最后化成一团
+    letters.forEach(function (el, i) {
+      el.animate([
+        { transform: orbit(i, R) + ' scale(1)', opacity: 1 },
+        { transform: orbit(i, 0) + ' scale(.12)', opacity: 0 }
+      ], { duration: 560, delay: 1000, fill: 'both', easing: 'cubic-bezier(.6,0,.4,1)' });
+    });
+
+    // ④ 渐变球弹出，然后放大铺满屏幕
+    ball.animate([
+      { transform: 'translate(-50%,-50%) rotate(0deg) scale(.18)', opacity: 0, offset: 0 },
+      { transform: 'translate(-50%,-50%) rotate(40deg) scale(1.1)', opacity: 1, offset: .30 },
+      { transform: 'translate(-50%,-50%) rotate(70deg) scale(1)', opacity: 1, offset: .46 },
+      { transform: 'translate(-50%,-50%) rotate(150deg) scale(14)', opacity: .98, offset: .62 },
+      { transform: 'translate(-50%,-50%) rotate(200deg) scale(24)', opacity: .9, offset: 1 }
+    ], { duration: 1040, delay: 1360, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.4)' });
+
+    // ⑤ 球已经盖满屏：撤掉遮罩，首屏元素带模糊淡入
+    timers.push(setTimeout(function () {
+      html.classList.remove('intro-run');
+      html.classList.add('intro-out');
+      box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, fill: 'both', easing: 'ease-in-out' });
+    }, 1880));
+    timers.push(setTimeout(end, 2520));
+    timers.push(setTimeout(end, 3600));      // 兜底
+  } else {
+    timers.push(setTimeout(end, 60));        // 不支持 WAAPI：直接进主页
   }
 
   box.addEventListener('click', end);
@@ -863,10 +862,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' || e.key === 'Enter') end();
   }, { once: true });
-
-  if (!box) { end(); return; }
-  timers.push(setTimeout(morph, HOLD));
-  timers.push(setTimeout(end, HOLD + 3 * STAGGER + FLY + 900));   // 兜底
 })();
 </script>
 <script src="/hit.js" async></script>
