@@ -865,10 +865,10 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   var T_FILL  = 280,  FILL_DUR = 2900;    // 进度条走走停停
   var T_FLASH = 3210;                     // 满格闪一下
   var T_WORD  = 3380, WORD_DUR = 520;     // 收成字宽，zxll 浮出
-  var T_BLINK = 3930, BLINK_DUR = 2000;   // 灯管式断续闪
-  var T_SCAN  = 6120, SCAN_DUR  = 1900;   // 竖线向左扫，字跟着被抹掉
-  var T_OUT   = 8120, OUT_DUR   = 620;    // 揭开主页
-  var END     = 8900;
+  var T_BLINK = 3930, BLINK_DUR = 2450;   // 灯管式断续闪（末段常亮）
+  var T_SCAN  = 7060, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
+  var T_OUT   = 9110, OUT_DUR   = 640;    // 揭开主页
+  var END     = 9900;
 
   // ① 加载区浮出
   hud.animate([
@@ -925,24 +925,63 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { opacity: 1, filter: 'blur(0)' }
   ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'ease-out' });
 
-  // ⑤ 灯管接触不良：偶尔断一下，节奏不固定，看着像随机；最后稳稳常亮
-  // 把 2 秒切成几段，每段里随机挑一个位置断一下：位置、深浅、次数每次刷新都不一样，但不会挤在一起
-  var slots = [[.07, .24], [.32, .48], [.58, .73], [.79, .93]];
-  var pick  = Math.random() < .45 ? 3 : 4;           // 断 3 次还是 4 次，也是随机的
-  var frames = [{ opacity: 1, offset: 0 }];
-  for (var k = 0; k < pick; k++) {
-    var slot = slots[k];
-    var d = slot[0] + Math.random() * (slot[1] - slot[0]);
-    var depth = .04 + Math.random() * .2;            // 断的深浅不同
-    frames.push({ opacity: depth, offset: +d.toFixed(3) });
-    frames.push({ opacity: 1, offset: +Math.min(d + .04 + Math.random() * .05, .96).toFixed(3) });
-    if (Math.random() < .35) {                        // 偶尔连着颤一下
-      frames.push({ opacity: .45, offset: +Math.min(d + .10, .97).toFixed(3) });
-      frames.push({ opacity: 1,   offset: +Math.min(d + .14, .99).toFixed(3) });
+  // ⑤ 灯管坏了：四个字各自闪各自的，有的短促打嗝，有的整块灭掉一阵；
+  //    中间还夹着整块牌子一起抖一下；到最后全部稳住，常亮一会儿再擦
+  var letters = [].slice.call(word.querySelectorAll('span'));
+  var DIM_MAX = .70;                                  // 这之后不再闪，统一常亮
+
+  function flickerFrames() {
+    var f = [{ opacity: 1, offset: 0 }];
+    var t = .02 + Math.random() * .06;
+    var events = 2 + Math.floor(Math.random() * 4);    // 每个字坏 2~5 次
+    for (var i = 0; i < events; i++) {
+      t += .02 + Math.random() * .14;
+      if (t > DIM_MAX) break;
+      var off = Math.random() < .25 ? .05 + Math.random() * .08   // 几乎全黑
+                                    : .18 + Math.random() * .38;  // 只是暗
+      var hold = Math.random() < .32 ? .05 + Math.random() * .1   // 灭一阵
+                                     : .006 + Math.random() * .025; // 眨一下
+      f.push({ opacity: off, offset: +t.toFixed(3) });
+      var rec = Math.min(t + hold, DIM_MAX);
+      f.push({ opacity: 1, offset: +rec.toFixed(3) });
+      t = rec;
+      if (Math.random() < .34) {                        // 连打两个嗝
+        var t2 = t + .01 + Math.random() * .02;
+        if (t2 < DIM_MAX) {
+          f.push({ opacity: off, offset: +t2.toFixed(3) });
+          f.push({ opacity: 1, offset: +Math.min(t2 + .02, DIM_MAX + .01).toFixed(3) });
+          t = t2 + .02;
+        }
+      }
     }
+    f.push({ opacity: 1, offset: 1 });
+    return f;
   }
-  frames.push({ opacity: 1, offset: 1 });
-  word.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
+
+  letters.forEach(function (el, i) {
+    el.animate(flickerFrames(), {
+      duration: BLINK_DUR,
+      delay: T_BLINK + Math.random() * 120,
+      fill: 'forwards',
+      easing: 'linear'
+    });
+  });
+
+  // 整块牌子偶尔一起抖一下（电压不稳那种）
+  (function () {
+    var hits = 1 + Math.floor(Math.random() * 2);
+    for (var h = 0; h < hits; h++) {
+      var at = T_BLINK + BLINK_DUR * (.12 + Math.random() * .45);
+      word.animate([
+        { opacity: 1 },
+        { opacity: .35, offset: .3 },
+        { opacity: .8,  offset: .55 },
+        { opacity: .3,  offset: .75 },
+        { opacity: 1 }
+      ], { duration: 260 + Math.random() * 180, delay: at, fill: 'forwards', easing: 'linear' });
+    }
+  })();
+
 
   // ⑤-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
   var cv = document.createElement('canvas');
