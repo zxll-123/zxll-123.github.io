@@ -928,60 +928,47 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   // ⑤ 灯管坏了：四个字各自闪各自的，有的短促打嗝，有的整块灭掉一阵；
   //    中间还夹着整块牌子一起抖一下；到最后全部稳住，常亮一会儿再擦
   var letters = [].slice.call(word.querySelectorAll('span'));
-  var DIM_MAX = .70;                                  // 这之后不再闪，统一常亮
 
-  function flickerFrames() {
+  // 每个字只在自己的那段时间里坏：暗的不会太久、也不会几个字一起黑掉
+  function flickerFrames(ws, we) {
     var f = [{ opacity: 1, offset: 0 }];
-    var t = .02 + Math.random() * .06;
-    var events = 2 + Math.floor(Math.random() * 4);    // 每个字坏 2~5 次
-    for (var i = 0; i < events; i++) {
-      t += .02 + Math.random() * .14;
-      if (t > DIM_MAX) break;
-      var off = Math.random() < .25 ? .05 + Math.random() * .08   // 几乎全黑
-                                    : .18 + Math.random() * .38;  // 只是暗
-      var hold = Math.random() < .32 ? .05 + Math.random() * .1   // 灭一阵
-                                     : .006 + Math.random() * .025; // 眨一下
+    var t = ws + Math.random() * .03;
+    var n = 2 + Math.floor(Math.random() * 2);            // 坏 2~3 次
+    for (var i = 0; i < n; i++) {
+      t += .012 + Math.random() * .05;
+      if (t > we) break;
+      var off  = .28 + Math.random() * .28;               // 暗是暗一下，不会停在黑
+      var hold = .006 + Math.random() * .014;             // 只暗 15~50 毫秒，一闪就回来
       f.push({ opacity: off, offset: +t.toFixed(3) });
-      var rec = Math.min(t + hold, DIM_MAX);
+      var rec = Math.min(t + hold, we + .01);
       f.push({ opacity: 1, offset: +rec.toFixed(3) });
-      t = rec;
-      if (Math.random() < .34) {                        // 连打两个嗝
-        var t2 = t + .01 + Math.random() * .02;
-        if (t2 < DIM_MAX) {
-          f.push({ opacity: off, offset: +t2.toFixed(3) });
-          f.push({ opacity: 1, offset: +Math.min(t2 + .02, DIM_MAX + .01).toFixed(3) });
-          t = t2 + .02;
-        }
-      }
+      t = rec + .01;
     }
     f.push({ opacity: 1, offset: 1 });
     return f;
   }
 
   letters.forEach(function (el, i) {
-    el.animate(flickerFrames(), {
+    var ws = .03 + i * .085;                              // 四个字的坏点时段错开
+    el.animate(flickerFrames(ws, ws + .3), {
       duration: BLINK_DUR,
-      delay: T_BLINK + Math.random() * 120,
+      delay: T_BLINK + Math.random() * 60,
       fill: 'forwards',
       easing: 'linear'
     });
   });
 
-  // 整块牌子偶尔一起抖一下（电压不稳那种）
+  // 电压不稳：整块牌子轻轻一暗，只有一次，且不会黑掉
   (function () {
-    var hits = 1 + Math.floor(Math.random() * 2);
-    for (var h = 0; h < hits; h++) {
-      var at = T_BLINK + BLINK_DUR * (.12 + Math.random() * .45);
-      word.animate([
-        { opacity: 1 },
-        { opacity: .35, offset: .3 },
-        { opacity: .8,  offset: .55 },
-        { opacity: .3,  offset: .75 },
-        { opacity: 1 }
-      ], { duration: 260 + Math.random() * 180, delay: at, fill: 'forwards', easing: 'linear' });
-    }
+    word.animate([
+      { opacity: 1 },
+      { opacity: .72, offset: .35 },
+      { opacity: 1 }
+    ], {
+      duration: 150, delay: T_BLINK + BLINK_DUR * (.18 + Math.random() * .3),
+      fill: 'forwards', easing: 'linear'
+    });
   })();
-
 
   // ⑤-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
   var cv = document.createElement('canvas');
