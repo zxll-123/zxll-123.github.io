@@ -975,13 +975,21 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     if (sparkStop || done) return;
     var rect = word.getBoundingClientRect();
     if (rect.width) {
-      var n = Math.random() < .3 ? 2 : 1;
+      var n = Math.random() < .12 ? 2 : 1;
       for (var i = 0; i < n; i++) spark(rect);
     }
-    sparkTimer = setTimeout(sparkLoop, 105 + Math.random() * 165);
+    sparkTimer = setTimeout(sparkLoop, 200 + Math.random() * 230);
   }
   timers.push(setTimeout(sparkLoop, T_BLINK + 80));
-  timers.push(setTimeout(function () { sparkStop = true; }, T_SCAN + SCAN_DUR));
+  // 一开始擦字就断掉漏电：不再冒新的，已经在飞的也一起收掉
+  timers.push(setTimeout(function () {
+    sparkStop = true;
+    if (sparkTimer) clearTimeout(sparkTimer);
+    [].slice.call(box.querySelectorAll('.spark')).forEach(function (el) {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: 'forwards', easing: 'ease-out' })
+        .onfinish = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+    });
+  }, T_SCAN - 30));
 
   // ⑥ 竖线自右向左扫：同一条时间曲线、同一段几何范围，线的边缘永远压在字的切口上
   var r = word.getBoundingClientRect();
