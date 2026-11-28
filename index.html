@@ -925,50 +925,34 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { opacity: 1, filter: 'blur(0)' }
   ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'ease-out' });
 
-  // ⑤ 灯管坏了：四个字各自闪各自的，有的短促打嗝，有的整块灭掉一阵；
-  //    中间还夹着整块牌子一起抖一下；到最后全部稳住，常亮一会儿再擦
-  var letters = [].slice.call(word.querySelectorAll('span'));
+  // ⑤ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
+  //    （必须在整块 .word 上做透明度：渐变字靠背景裁字，拆到子元素上会整块不显示）
+  var frames = [{ opacity: 1, offset: 0 }];
+  var t = .035;
 
-  // 每个字只在自己的那段时间里坏：暗的不会太久、也不会几个字一起黑掉
-  function flickerFrames(ws, we) {
-    var f = [{ opacity: 1, offset: 0 }];
-    var t = ws + Math.random() * .03;
-    var n = 2 + Math.floor(Math.random() * 2);            // 坏 2~3 次
-    for (var i = 0; i < n; i++) {
-      t += .012 + Math.random() * .05;
-      if (t > we) break;
-      var off  = .28 + Math.random() * .28;               // 暗是暗一下，不会停在黑
-      var hold = .006 + Math.random() * .014;             // 只暗 15~50 毫秒，一闪就回来
-      f.push({ opacity: off, offset: +t.toFixed(3) });
-      var rec = Math.min(t + hold, we + .01);
-      f.push({ opacity: 1, offset: +rec.toFixed(3) });
-      t = rec + .01;
-    }
-    f.push({ opacity: 1, offset: 1 });
-    return f;
+  function blip(off, hold) {
+    frames.push({ opacity: off, offset: +t.toFixed(3) });
+    var rec = t + hold;
+    frames.push({ opacity: 1, offset: +rec.toFixed(3) });
+    t = rec + .012 + Math.random() * .03;
   }
 
-  letters.forEach(function (el, i) {
-    var ws = .03 + i * .085;                              // 四个字的坏点时段错开
-    el.animate(flickerFrames(ws, ws + .3), {
-      duration: BLINK_DUR,
-      delay: T_BLINK + Math.random() * 60,
-      fill: 'forwards',
-      easing: 'linear'
-    });
-  });
+  for (var g = 0; g < 3; g++) {                    // 三组抽搐
+    var cnt = 2 + Math.floor(Math.random() * 2);   // 每组 2~3 下
+    for (var i = 0; i < cnt && t < .5; i++) {
+      blip(.05 + Math.random() * .22, .014 + Math.random() * .026);   // 一下暗到 5%~27%，15~40ms
+    }
+    t += .1 + Math.random() * .09;                 // 组间空一小段，看着才像坏灯
+    if (t > .56) break;
+  }
 
-  // 电压不稳：整块牌子轻轻一暗，只有一次，且不会黑掉
-  (function () {
-    word.animate([
-      { opacity: 1 },
-      { opacity: .72, offset: .35 },
-      { opacity: 1 }
-    ], {
-      duration: 150, delay: T_BLINK + BLINK_DUR * (.18 + Math.random() * .3),
-      fill: 'forwards', easing: 'linear'
-    });
-  })();
+  // 最后较真地灭一下，稍长一点，然后起来常亮
+  var d = Math.min(t, .6) + .008;
+  frames.push({ opacity: .06, offset: +d.toFixed(3) });
+  frames.push({ opacity: 1,   offset: +Math.min(d + .07 + Math.random() * .03, .76).toFixed(3) });
+  frames.push({ opacity: 1,   offset: 1 });
+
+  word.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
   // ⑤-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
   var cv = document.createElement('canvas');
