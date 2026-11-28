@@ -821,12 +821,12 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   var IN     = 0,    IN_DUR    = 620,  IN_GAP   = 80;    // 四个字逐个浮起，排成一行 zxll
   var HOLD   = 2400;                                     // 排好后静静摆着（约 2 秒）
   var RING   = 2400, RING_DUR  = 1150, RING_GAP = 160;   // 依次散开，围成一圈
-  var SPIN   = 4000, SPIN_DUR  = 2200, SPIN_GAP = 240;   // 在环上逐个自转（每个两圈，很慢）
-  var MERGE  = 6800, MERGE_DUR = 1150, MERGE_GAP = 170;  // 环收拢，汇入中心
-  var POP    = 8420, POP_DUR   = 470;                    // 渐变球弹出
-  var GROW   = 8740, GROW_DUR  = 620;                    // 球放大铺满
-  var REVEAL = 9270, FADE_DUR  = 600;                    // 撤遮罩 + 主页浮现
-  var END      = 9920;
+  var ORBIT  = 4300, ORBIT_DUR = 4000;                   // 整圈绕着中心点慢慢转一整圈
+  var MERGE  = 8350, MERGE_DUR = 1150, MERGE_GAP = 170;  // 环收拢，汇入中心
+  var POP    = 9620, POP_DUR   = 470;                    // 渐变球弹出
+  var GROW   = 9940, GROW_DUR  = 640;                    // 球放大铺满
+  var REVEAL = 10490, FADE_DUR = 600;                    // 撤遮罩 + 主页浮现
+  var END      = 11150;
 
   // 环的半径：取屏幕短边的比例，手机上也放得下
   var R = Math.min(Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.26), 190);
@@ -875,19 +875,20 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' }
   ], { duration: 1500, delay: RING + 320, fill: 'both', easing: 'cubic-bezier(.3,0,.25,1)' });
 
-  // ③ 环上每个字轮流开始自转：两圈、2.2 秒，慢起慢停，转时带一圈微光
-  glyphs.forEach(function (el, i) {
-    var d = SPIN + i * SPIN_GAP;
+  // ③ 环成形后，四个字一起绕着圆心转一整圈（字始终保持正向，转得很慢）
+  letters.forEach(function (el, i) {
     el.animate([
-      { rotate: '0deg' },
-      { rotate: '720deg' }
-    ], { duration: SPIN_DUR, delay: d, fill: 'forwards', easing: 'cubic-bezier(.45,.02,.25,1)' });
-    el.animate([
-      { filter: 'drop-shadow(0 0 0 rgba(139,92,246,0))' },
-      { filter: 'drop-shadow(0 0 15px rgba(139,92,246,.5))', offset: .4 },
-      { filter: 'drop-shadow(0 0 0 rgba(139,92,246,0))' }
-    ], { duration: SPIN_DUR, delay: d, fill: 'forwards', easing: 'ease-out' });
+      { transform: ringT(ANG[i]) },
+      { transform: ringT(ANG[i] + 360) }
+    ], { duration: ORBIT_DUR, delay: ORBIT, fill: 'forwards', easing: 'cubic-bezier(.42,0,.32,1)' });
   });
+
+  // 圆环线跟着一起呼吸
+  ringline.animate([
+    { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' },
+    { opacity: 1,   transform: 'translate(-50%,-50%) scale(1.03)', offset: .5 },
+    { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' }
+  ], { duration: 2000, iterations: 2, delay: ORBIT, fill: 'forwards', easing: 'ease-in-out' });
 
   // ④ 环收拢：沿圆周往中心滑，边转边缩，最后化成一团
   letters.forEach(function (el, i) {
