@@ -60,6 +60,11 @@
             align-items:center; justify-content:center;
             gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
   body.p10 .page10 { display:flex; }
+  /* 第 4 页：竖版视频 + 右侧文字，版式同第 10 页 */
+  .page4 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p4 .page4 { display:flex; }
   /* 第 1 页：横版 MV，左边视频、右边文字 */
   .page1 { position:fixed; inset:0; display:none; z-index:4;
            align-items:center; justify-content:center;
@@ -102,6 +107,14 @@
         <!-- 第 10 页的文字写在这里 -->
       </div>
     </div>
+    <div class="page4">
+      <div class="vid">
+        <video id="rv4" src="video4.mp4" controls playsinline poster="poster-v4.jpg" preload="metadata"></video>
+      </div>
+      <div class="text">
+        <!-- 第 4 页的文字写在这里 -->
+      </div>
+    </div>
     <button class="back" id="back">返回抽奖</button>
   </div>
 <script>
@@ -114,6 +127,7 @@
   var done   = document.getElementById('done');
   var player = document.getElementById('player');
   var mv     = document.getElementById('mv');
+  var rv4    = document.getElementById('rv4');
   // 红包
   for (let i = 0; i < TOTAL; i++) {
     var b = document.createElement('button');
@@ -137,9 +151,11 @@
     var isReward = n !== '' && gone.length > 0;
     var isLast   = isReward && n === '10';
     var isFirst  = isReward && n === '1';          // 第 1 页显示 MV
-    document.body.className = (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '');
+    var isFourth = isReward && n === '4';          // 第 4 页显示视频
+    document.body.className = (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '') + (isFourth ? ' p4' : '');
     if (!isLast)  player.pause();           
-    if (!isFirst) mv.pause();              
+    if (!isFirst) mv.pause();
+    if (!isFourth) rv4.pause();              
     if (isReward) {
       sheet.style.backgroundImage = 'url("' + (HQ ? "hd/reward" : "reward") + n + '.jpg")';
       var nxt = parseInt(n, 10) + 1;                 // 只预载下一页
