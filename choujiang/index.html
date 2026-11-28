@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>元旦抽奖</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html { min-height:100%; background:#6b0a06; }
+  /* 背景固定铺满整屏，和内容高度解耦，手机/桌面都不会露边 */
+  body::before {
+    content:""; position:fixed; inset:0; z-index:-1;
+    background:#6b0a06 url("bg.jpg") center center / cover no-repeat;
+  }
+  body {
+    min-height:100vh; overflow:hidden;
+    background:transparent;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+    color:#ffe9b0;
+  }
+  /* 抽奖 */
+  .lottery { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  h1 { font-size:clamp(26px,3.2vw,46px); letter-spacing:8px; color:#ffe9a8;
+       margin-bottom:clamp(16px,3vh,36px);
+       text-shadow:0 3px 0 #8a1b0d, 0 0 22px rgba(255,190,90,.75); }
+
+  #packets { display:grid; grid-template-columns:repeat(5,1fr); gap:clamp(10px,1.8vw,28px); width:min(1200px,94vw); }
+  .packet { padding:0; border:0; background:none; cursor:pointer; }
+  .packet img { width:100%; display:block; filter:drop-shadow(0 8px 12px rgba(0,0,0,.45)); }
+  .packet.gone { visibility:hidden; pointer-events:none; }
+  #done { width:100%; margin-top:clamp(18px,3vh,32px); text-align:center;
+          font-size:clamp(20px,2.4vw,34px); font-weight:700; letter-spacing:4px;
+          color:#ffe9a8; display:none;
+          text-shadow:0 3px 0 #8a1b0d, 0 0 20px rgba(255,190,90,.8); }
+  #reset { position:fixed; right:18px; bottom:14px; font-size:12px; letter-spacing:1px;
+           color:rgba(255,230,180,.6); text-decoration:none; display:none; z-index:9; }
+  #reset:hover { color:#ffe9a8; }
+  .reward { display:none; }
+  body.is-reward .lottery { display:none; }
+  body.is-reward .reward  { display:block; }
+  .sheet { position:fixed; inset:0; background:#3a0000 center center / cover no-repeat; }
+  .back { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:5;
+          border:0; border-radius:999px; padding:11px 36px; cursor:pointer;
+          font-family:inherit; font-size:15px; letter-spacing:3px; color:#7a1308;
+          background:linear-gradient(#ffe9a8,#f5c35a); box-shadow:0 5px 16px rgba(0,0,0,.45); }
+  .page10 { position:fixed; inset:0; display:none; z-index:4;
+            align-items:center; justify-content:center;
+            gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p10 .page10 { display:flex; }
+  /* 第 1 页：横版 MV，左边视频、右边文字 */
+  .page1 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p1 .page1 { display:flex; }
+  .mvbox video { width:min(56vw,860px); height:auto; max-height:62vh; display:block;
+                 border-radius:10px; background:#000; box-shadow:0 12px 30px rgba(0,0,0,.55); }
+  .vid video { height:clamp(240px,54vh,480px); width:auto; max-width:100%; display:block;
+               border-radius:10px; background:#000; box-shadow:0 12px 30px rgba(0,0,0,.55); }
+  .text { flex:1; max-width:520px; align-self:stretch;
+          display:flex; align-items:center; justify-content:center;
+          font-size:clamp(15px,1.3vw,20px); letter-spacing:2px; line-height:1.9;
+          color:#ffe9b0; text-shadow:0 2px 10px rgba(0,0,0,.85); }
+</style>
+</head>
+<body>
+  <!-- 抽奖页 -->
+  <div class="lottery">
+    <h1>元 旦 抽 奖</h1>
+    <div id="packets"></div>
+    <p id="done">十个红包已经全部开完，祝大家新年快乐！</p>
+  </div>
+  <!-- 奖励页：一张整屏图片，第 10 页多一块视频 -->
+  <div class="reward">
+    <div class="sheet" id="sheet"></div>
+    <div class="page1">
+      <div class="mvbox">
+        <video id="mv" src="mv.mp4" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 1 页的文字写在这里 -->
+      </div>
+    </div>
+    <div class="page10">
+      <div class="vid">
+        <video id="player" src="video10.mp4"
+               controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 10 页的文字写在这里 -->
+      </div>
+    </div>
+    <button class="back" id="back">返回抽奖</button>
+  </div>
+  <a id="reset" href="#">重新开始</a>
+<script>
+  var TOTAL = 10;           
+  var IMG   = "packet.png";    
+  var gone  = [];           
+  var box    = document.getElementById('packets');
+  var sheet  = document.getElementById('sheet');
+  var done   = document.getElementById('done');
+  var reset  = document.getElementById('reset');
+  var player = document.getElementById('player');
+  var mv     = document.getElementById('mv');
+  // 红包
+  for (let i = 0; i < TOTAL; i++) {
+    var b = document.createElement('button');
+    b.className = 'packet';
+    b.innerHTML = '<img src="' + IMG + '" alt="红包">';
+    b.onclick = function () {
+      gone.push(i);               
+      location.hash = gone.length;  
+    };
+    box.appendChild(b);
+  }
+  for (var p = 1; p <= 10; p++) { new Image().src = "reward" + p + ".jpg"; }
+  function render() {
+    var n = location.hash.replace('#', '');
+    var isReward = n !== '' && gone.length > 0;
+    var isLast   = isReward && n === '10';
+    var isFirst  = isReward && n === '1';          // 第 1 页显示 MV
+    document.body.className = (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '');
+    if (!isLast)  player.pause();           
+    if (!isFirst) mv.pause();              
+    if (isReward) {
+      sheet.style.backgroundImage = 'url("reward' + n + '.jpg")';
+      reset.style.display = 'none';
+      return;
+    }
+    // 回到抽奖页
+    var all = box.children;
+    for (var k = 0; k < all.length; k++) {
+      if (gone.indexOf(k) > -1) all[k].className = 'packet gone';
+    }
+    done.style.display  = gone.length >= TOTAL ? 'block' : 'none';
+    box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';  
+    reset.style.display = gone.length ? 'inline' : 'none';
+  }
+  window.onhashchange = render;
+  // 返回抽奖页
+  document.getElementById('back').onclick = function () { location.hash = ''; };
+  // 重新开始
+  reset.onclick = function (e) {
+    e.preventDefault();
+    gone = [];
+    location.hash = '';
+    for (var k = 0; k < box.children.length; k++) box.children[k].className = 'packet';
+    render();
+  };
+  render();
+</script>
+</body>
+</html>
