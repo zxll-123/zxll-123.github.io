@@ -849,6 +849,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   var fill  = box.querySelector('.bar i');
   var pct   = box.querySelector('.pct b');
   var word  = box.querySelector('.word');
+  var ww    = box.querySelector('.wordwrap');
   var scan  = box.querySelector('.scan');
   var done = false, timers = [], ticker = null, sparkTimer = null, sparkStop = false;
 
@@ -979,7 +980,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   });
 
   // ⑤ 裁切窗口从 2px 长到整字高：字从中间那条亮线里上下同时“长”出来
-  var ww = box.querySelector('.wordwrap');
   var H  = Math.round(word.getBoundingClientRect().height) || 120;
   ww.animate([
     { height: '2px' },
@@ -1015,32 +1015,36 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   // ⑥ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
   //    （必须在整块 .word 上做透明度：渐变字靠背景裁字，拆到子元素上会整块不显示）
-  var frames = [{ opacity: 1, offset: 0 }];
+  var GLOW = 'drop-shadow(0 0 22px rgba(139,92,246,.35))';
+  var frames = [{ opacity: 1, filter: GLOW + ' brightness(1)', offset: 0 }];
   var dips = [];                                   // 每次暗下去的归一化时刻，用来对准漏电爆点
   var t = .03;
 
   function blip(off, hold, gap) {
-    frames.push({ opacity: 1, offset: +Math.max(0, t - gap).toFixed(3) });
-    frames.push({ opacity: off, offset: +t.toFixed(3) });
+    frames.push({ opacity: 1, filter: GLOW + ' brightness(1.06)', offset: +Math.max(0, t - gap).toFixed(3) });
+    frames.push({ opacity: off, filter: GLOW + ' brightness(.72)', offset: +t.toFixed(3) });
     dips.push(t);
     var rec = t + hold;                            // 恢复得慢一点，像灯管余温慢慢回亮
-    frames.push({ opacity: 1, offset: +rec.toFixed(3) });
-    t = rec + .06;
+    frames.push({ opacity: 1, filter: GLOW + ' brightness(1.12)', offset: +rec.toFixed(3) });  // 回亮时轻轻顶一下
+    t = rec + .04;
+    frames.push({ opacity: 1, filter: GLOW + ' brightness(1)', offset: +t.toFixed(3) });
+    t += .04;
   }
 
-  blip(.24 + Math.random() * .16, .075, .05);       // 第 1 下：暗 120ms 左右才慢慢回亮
-  t += .10;
-  blip(.26 + Math.random() * .16, .085, .05);       // 第 2 下
-  t += .12;
+  blip(.09 + Math.random() * .1, .055, .04);        // 第 1 下：一下黑到底再顶亮
+  t += .09;
+  blip(.1 + Math.random() * .1, .06, .04);          // 第 2 下
+  t += .11;
 
   // 最后狠狠灭一次，暗得久一点，然后一截长常亮
-  var d = Math.min(t + .09, .62);
-  frames.push({ opacity: .14, offset: +d.toFixed(3) });
+  var d = Math.min(t + .085, .6);
+  frames.push({ opacity: .03, filter: GLOW + ' brightness(.66)', offset: +d.toFixed(3) });
   dips.push(d);
-  frames.push({ opacity: 1,   offset: +Math.min(d + .13, .78).toFixed(3) });
-  frames.push({ opacity: 1,   offset: 1 });
+  frames.push({ opacity: 1,   filter: GLOW + ' brightness(1.14)', offset: +Math.min(d + .1, .74).toFixed(3) });
+  frames.push({ opacity: 1,   filter: GLOW + ' brightness(1)',   offset: +Math.min(d + .17, .82).toFixed(3) });
+  frames.push({ opacity: 1,   filter: GLOW + ' brightness(1)',   offset: 1 });
 
-  word.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
+  ww.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
   // ⑥-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
   var cv = document.createElement('canvas');
@@ -1164,9 +1168,9 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     var rect = word.getBoundingClientRect();
     if (!rect.width) return;
     [true, false].forEach(function (left) {
-      if (Math.random() < .1) return;                         // 偶尔这一侧干脆不出
-      var clusters = 1 + (Math.random() < .58 ? 1 : 0);       // 一侧 1~2 小簇
-      var n = Math.round((5 + Math.random() * 6) * strength * (.7 + Math.random() * .9));
+      if (Math.random() < .18) return;                        // 偶尔这一侧干脆不出
+      var clusters = 1 + (Math.random() < .3 ? 1 : 0);        // 一侧 1 簇为主
+      var n = Math.round((3 + Math.random() * 4) * strength * (.55 + Math.random() * .55));
       for (var c = 0; c < clusters; c++) {
         var ctr = Math.random();                              // 簇心位置随机，不在格子上
         var spread = .05 + Math.random() * .2;                // 簇的松散程度
@@ -1183,8 +1187,10 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     var big = (i === dips.length - 1) ? 1.35 : 1;             // 最后那一灭最狠
     timers.push(setTimeout(function () { burst(big); }, T_BLINK + dd * BLINK_DUR));
     // 暗下去之后再补一小撮，像余电还在漏
-    timers.push(setTimeout(function () { burst(.3 + Math.random() * .4); },
-      T_BLINK + dd * BLINK_DUR + 90 + Math.random() * 220));
+    if (Math.random() < .5) {
+      timers.push(setTimeout(function () { burst(.2 + Math.random() * .25); },
+        T_BLINK + dd * BLINK_DUR + 110 + Math.random() * 240));
+    }
   });
 
   // 开始擦字就不再加新火花，剩下那几颗在 0.25 秒里烧完
