@@ -528,7 +528,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
               <h3>元旦抽奖</h3>
               <span class="proj-tag">互动页</span>
             </div>
-            <p>十个红包，按点击顺序依次打开十个奖励页；开过的红包会消失，其余位置不变。第 1 页和第 10 页各有一段视频。</p>
+            <p>十个红包，按点击顺序依次打开十个奖励页；开过的红包会消失，其余位置不变。</p>
           </div>
         </a>
       </div>
@@ -819,14 +819,14 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   // —— 时间轴（毫秒）；整体放慢，每段略微交叠，动作才连得住 ——
   var IN     = 0,    IN_DUR    = 620,  IN_GAP   = 80;    // 四个字逐个浮起，排成一行 zxll
-  var HOLD   = 2400;                                     // 排好后静静摆着（约 2 秒）
-  var RING   = 2400, RING_DUR  = 1150, RING_GAP = 160;   // 依次散开，围成一圈
-  var ORBIT  = 4300, ORBIT_DUR = 4000;                   // 整圈绕着中心点慢慢转一整圈
-  var MERGE  = 8350, MERGE_DUR = 1150, MERGE_GAP = 170;  // 环收拢，汇入中心
-  var POP    = 9620, POP_DUR   = 470;                    // 渐变球弹出
-  var GROW   = 9940, GROW_DUR  = 640;                    // 球放大铺满
-  var REVEAL = 10490, FADE_DUR = 600;                    // 撤遮罩 + 主页浮现
-  var END      = 11150;
+  var HOLD   = 2000;                                     // 排好后静静摆着（约 2 秒）
+  var RING   = 2000, RING_DUR  = 1150, RING_GAP = 160;   // 依次散开，围成一圈
+  var ORBIT  = 3800, ORBIT_DUR = 5000;                   // 整圈绕着中心点慢慢转一整圈
+  var MERGE  = 8800, MERGE_DUR = 1150, MERGE_GAP = 170;  // 环收拢，汇入中心
+  var POP    = 9980, POP_DUR   = 470;                    // 渐变球弹出
+  var GROW   = 10300, GROW_DUR = 640;                    // 球放大铺满
+  var REVEAL = 10820, FADE_DUR = 600;                    // 撤遮罩 + 主页浮现
+  var END      = 11480;
 
   // 环的半径：取屏幕短边的比例，手机上也放得下
   var R = Math.min(Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.26), 190);
@@ -881,6 +881,15 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       { transform: ringT(ANG[i]) },
       { transform: ringT(ANG[i] + 360) }
     ], { duration: ORBIT_DUR, delay: ORBIT, fill: 'forwards', easing: 'cubic-bezier(.42,0,.32,1)' });
+  });
+
+  // 公转时每个字带一点呼吸微光
+  glyphs.forEach(function (el) {
+    el.animate([
+      { filter: 'drop-shadow(0 0 0 rgba(139,92,246,0))' },
+      { filter: 'drop-shadow(0 0 11px rgba(139,92,246,.4))', offset: .5 },
+      { filter: 'drop-shadow(0 0 0 rgba(139,92,246,0))' }
+    ], { duration: 2500, iterations: 2, delay: ORBIT, fill: 'forwards', easing: 'ease-in-out' });
   });
 
   // 圆环线跟着一起呼吸
