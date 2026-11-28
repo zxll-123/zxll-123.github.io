@@ -211,6 +211,11 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 22px rgba(139,92,246,.35))}
 
+/* —— 漏电的小电点 —— */
+#intro .spark{position:absolute;border-radius:50%;pointer-events:none;
+  transform:translate(-50%,-50%);
+  box-shadow:0 0 6px currentColor,0 0 14px currentColor,0 0 22px rgba(34,211,238,.35)}
+
 /* —— 向左扫过的竖线 —— */
 #intro .scan{position:absolute;left:0;top:50%;width:3px;height:100px;opacity:0;border-radius:3px;
   background:linear-gradient(180deg,transparent,#22d3ee 20%,#8b5cf6 52%,#f472b6 80%,transparent);
@@ -836,12 +841,14 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   var pct   = box.querySelector('.pct b');
   var word  = box.querySelector('.word');
   var scan  = box.querySelector('.scan');
-  var done = false, timers = [], ticker = null;
+  var done = false, timers = [], ticker = null, sparkTimer = null, sparkStop = false;
 
   function end() {
     if (done) return;
     done = true;
     if (ticker) cancelAnimationFrame(ticker);
+    if (sparkTimer) clearTimeout(sparkTimer);
+    sparkStop = true;
     timers.forEach(clearTimeout);
     html.classList.remove('intro-run', 'intro-out');
     if (box && box.parentNode) box.parentNode.removeChild(box);
@@ -919,24 +926,62 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { opacity: 1, filter: 'blur(0)' }
   ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'ease-out' });
 
-  // ⑤ 灯管接触不良：断断续续闪几下，越来越稳，最后常亮
-  word.animate([
-    { opacity: 1,   offset: 0 },
-    { opacity: .05, offset: .05 },
-    { opacity: 1,   offset: .1 },
-    { opacity: .1,  offset: .16 },
-    { opacity: .92, offset: .2 },
-    { opacity: .04, offset: .26 },
-    { opacity: 1,   offset: .31 },
-    { opacity: .18, offset: .37 },
-    { opacity: 1,   offset: .42 },
-    { opacity: .45, offset: .52 },
-    { opacity: 1,   offset: .6 },
-    { opacity: .3,  offset: .72 },
-    { opacity: 1,   offset: .8 },
-    { opacity: .72, offset: .88 },
-    { opacity: 1,   offset: 1 }
-  ], { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
+  // ⑤ 灯管接触不良：偶尔断一下，节奏不固定，看着像随机；最后稳稳常亮
+  // 把 2 秒切成几段，每段里随机挑一个位置断一下：位置、深浅、次数每次刷新都不一样，但不会挤在一起
+  var slots = [[.07, .24], [.32, .48], [.58, .73], [.79, .93]];
+  var pick  = Math.random() < .45 ? 3 : 4;           // 断 3 次还是 4 次，也是随机的
+  var frames = [{ opacity: 1, offset: 0 }];
+  for (var k = 0; k < pick; k++) {
+    var slot = slots[k];
+    var d = slot[0] + Math.random() * (slot[1] - slot[0]);
+    var depth = .04 + Math.random() * .2;            // 断的深浅不同
+    frames.push({ opacity: depth, offset: +d.toFixed(3) });
+    frames.push({ opacity: 1, offset: +Math.min(d + .04 + Math.random() * .05, .96).toFixed(3) });
+    if (Math.random() < .35) {                        // 偶尔连着颤一下
+      frames.push({ opacity: .45, offset: +Math.min(d + .10, .97).toFixed(3) });
+      frames.push({ opacity: 1,   offset: +Math.min(d + .14, .99).toFixed(3) });
+    }
+  }
+  frames.push({ opacity: 1, offset: 1 });
+  word.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
+
+  // ⑤-2 漏电：字上不断崩出小电点，往下坠，带一点横向漂
+  function spark(rect) {
+    var s = document.createElement('span');
+    s.className = 'spark';
+    var x = rect.left + Math.random() * rect.width;
+    var y = rect.top + rect.height * (.12 + Math.random() * .8);
+    var size = 1.9 + Math.random() * 1.9;
+    var c = Math.random();
+    s.style.left = x.toFixed(1) + 'px';
+    s.style.top  = y.toFixed(1) + 'px';
+    s.style.width = s.style.height = size.toFixed(2) + 'px';
+    s.style.color = s.style.background = c < .55 ? '#a9f6ff' : (c < .86 ? '#c9b6ff' : '#ffd0e6');
+    box.appendChild(s);
+
+    var dx = (Math.random() - .5) * 30;
+    var dy = 34 + Math.random() * 96;
+    var dur = 640 + Math.random() * 660;
+    var an = s.animate([
+      { opacity: .95, transform: 'translate(-50%,-50%) scale(1)', offset: 0 },
+      { opacity: .8,  transform: 'translate(-50%,-50%) translate(' + (dx * .3).toFixed(1) + 'px,' +
+        (dy * .28).toFixed(1) + 'px) scale(.92)', offset: .34 },
+      { opacity: 0,   transform: 'translate(-50%,-50%) translate(' + dx.toFixed(1) + 'px,' +
+        dy.toFixed(1) + 'px) scale(.3)', offset: 1 }
+    ], { duration: dur, easing: 'cubic-bezier(.38,0,.7,1)' });
+    an.onfinish = function () { if (s.parentNode) s.parentNode.removeChild(s); };
+  }
+  function sparkLoop() {
+    if (sparkStop || done) return;
+    var rect = word.getBoundingClientRect();
+    if (rect.width) {
+      var n = Math.random() < .3 ? 2 : 1;
+      for (var i = 0; i < n; i++) spark(rect);
+    }
+    sparkTimer = setTimeout(sparkLoop, 105 + Math.random() * 165);
+  }
+  timers.push(setTimeout(sparkLoop, T_BLINK + 80));
+  timers.push(setTimeout(function () { sparkStop = true; }, T_SCAN + SCAN_DUR));
 
   // ⑥ 竖线自右向左扫：同一条时间曲线、同一段几何范围，线的边缘永远压在字的切口上
   var r = word.getBoundingClientRect();
