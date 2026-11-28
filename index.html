@@ -1013,36 +1013,43 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     ], { duration: 420, fill: 'forwards', easing: 'ease-out' });
   }, T_WORD + WORD_DUR + 20));
 
-  // ⑥ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
-  //    （必须在整块 .word 上做透明度：渐变字靠背景裁字，拆到子元素上会整块不显示）
+  // ⑥ 灯管坏了：真实坏灯按“通断”写——断电是硬切（瞬间黑），来电要热一下（渐亮并过曝一点），
+  //    中间夹着打火似的半亮抖动；最后长长地灭一次再猛地亮起来
+  //    （在 .wordwrap 上做，别在渐变字身上叠透明度层）
   var GLOW = 'drop-shadow(0 0 22px rgba(139,92,246,.35))';
-  var frames = [{ opacity: 1, filter: GLOW + ' brightness(1)', offset: 0 }];
-  var dips = [];                                   // 每次暗下去的归一化时刻，用来对准漏电爆点
-  var t = .03;
-
-  function blip(off, hold, gap) {
-    frames.push({ opacity: 1, filter: GLOW + ' brightness(1.06)', offset: +Math.max(0, t - gap).toFixed(3) });
-    frames.push({ opacity: off, filter: GLOW + ' brightness(.72)', offset: +t.toFixed(3) });
-    dips.push(t);
-    var rec = t + hold;                            // 恢复得慢一点，像灯管余温慢慢回亮
-    frames.push({ opacity: 1, filter: GLOW + ' brightness(1.12)', offset: +rec.toFixed(3) });  // 回亮时轻轻顶一下
-    t = rec + .04;
-    frames.push({ opacity: 1, filter: GLOW + ' brightness(1)', offset: +t.toFixed(3) });
-    t += .04;
-  }
-
-  blip(.09 + Math.random() * .1, .055, .04);        // 第 1 下：一下黑到底再顶亮
-  t += .09;
-  blip(.1 + Math.random() * .1, .06, .04);          // 第 2 下
-  t += .11;
-
-  // 最后狠狠灭一次，暗得久一点，然后一截长常亮
-  var d = Math.min(t + .085, .6);
-  frames.push({ opacity: .03, filter: GLOW + ' brightness(.66)', offset: +d.toFixed(3) });
-  dips.push(d);
-  frames.push({ opacity: 1,   filter: GLOW + ' brightness(1.14)', offset: +Math.min(d + .1, .74).toFixed(3) });
-  frames.push({ opacity: 1,   filter: GLOW + ' brightness(1)',   offset: +Math.min(d + .17, .82).toFixed(3) });
-  frames.push({ opacity: 1,   filter: GLOW + ' brightness(1)',   offset: 1 });
+  // [毫秒, 不透明度, 亮度]  —— 亮度单独给，模拟灯丝过曝/欠压
+  var tab = [
+    [0,    1,    1    ],
+    [18,   .05,  .55  ],   // 第一次断电（硬切）
+    [32,   1,    1.24 ],   // 来电顶一下
+    [64,   .16,  .62  ],   // 抖第二下
+    [78,   1,    1.04 ],
+    [100,  0,    .5   ],   // 彻底断一下
+    [114,  1,    1.32 ],   // 猛地亮回来
+    [170,  .38,  .8   ],   // 打火：半亮抖三下，不是全黑
+    [188,  .62,  .92  ],
+    [206,  .26,  .68  ],
+    [222,  1,    1.1  ],
+    [300,  0,    .42  ],   // 一整段死黑
+    [430,  0,    .34  ],
+    [440,  1,    1.38 ],   // 硬亮，过曝
+    [480,  1,    1.14 ],
+    [560,  .07,  .55  ],   // 最后喘一下
+    [575,  1,    1    ],
+    [860,  .02,  .3   ],   // 长长地灭一段
+    [1060, .02,  .3   ],
+    [1072, 1,    1.46 ],   // 一拍之下全亮（最亮的一下）
+    [1120, 1,    1.12 ],
+    [1210, 1,    1    ],
+    [2500, 1,    1    ]
+  ];
+  var frames = tab.map(function (r, i) {
+    var nx = tab[i + 1];
+    // 往下掉用 steps(1)：瞬间断；往上回用缓动：灯丝要热一下
+    var ease = nx && nx[1] < r[1] - .01 ? 'steps(1, end)' : 'cubic-bezier(.25,.75,.3,1)';
+    return { offset: +(r[0] / BLINK_DUR).toFixed(4), opacity: r[1], filter: GLOW + ' brightness(' + r[2] + ')', easing: ease };
+  });
+  var dips = [100 / BLINK_DUR, 300 / BLINK_DUR, 1072 / BLINK_DUR];   // 真正“断电”的三处，对着漏电爆点
 
   ww.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
