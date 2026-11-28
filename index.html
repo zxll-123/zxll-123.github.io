@@ -153,11 +153,10 @@ h2{font-size:clamp(26px,3.2vw,40px);line-height:1.25;letter-spacing:-.02em;margi
 .drawer a{padding:12px 4px;color:var(--muted);font-size:15px;border-bottom:1px solid rgba(255,255,255,.04)}
 .drawer a:last-child{border-bottom:0}
 
-/* ===== 首屏入场：科技感进度条加载 → 融成 zxll 渐变字 → 像灯一样断续闪 → 常亮 → 竖线向左扫过把字抹掉 → 进站 ===== */
+/* ===== 首屏入场：科技感进度条（分段变速 + 百分比）→ 融成 zxll → 灯管式闪烁 → 竖线向左扫着抹掉字 → 进站 ===== */
 #intro{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
   overflow:hidden;background:var(--bg)}
 html.intro-run #intro{display:flex}
-/* 首屏元素先藏起来，最后才浮现 */
 html.intro-run .pill,html.intro-run .hero h1,html.intro-run .hero-actions,html.intro-run .marquee{opacity:0}
 html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.intro-out .marquee{
   animation:introFade .8s cubic-bezier(.2,.8,.2,1) both}
@@ -165,29 +164,43 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
   from{opacity:0;filter:blur(8px);transform:translateY(10px)}
   to{opacity:1;filter:blur(0);transform:none}}
 
-/* —— 进度条 —— */
-#intro .bar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:min(340px,66vw);height:6px;border-radius:99px;overflow:hidden;opacity:0;
+/* —— 加载区：进度条 + 四角括号 + 百分比 —— */
+#intro .hud{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;align-items:center;opacity:0}
+#intro .barwrap{position:relative;width:min(340px,66vw)}
+#intro .bar{position:relative;width:100%;height:6px;border-radius:99px;overflow:hidden;
   background:rgba(255,255,255,.10);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 0 12px rgba(0,0,0,.55),
     0 0 26px rgba(34,211,238,.18),0 0 54px rgba(139,92,246,.16)}
-/* 细刻度，科技风 */
-#intro .bar::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+/* 细刻度 */
+#intro .bar::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
   background-image:repeating-linear-gradient(90deg,
-    rgba(255,255,255,.10) 0 1px, transparent 1px 9px)}
+    rgba(255,255,255,.12) 0 1px, transparent 1px 9px)}
 #intro .bar i{display:block;height:100%;width:0;border-radius:99px;position:relative;
   background:linear-gradient(90deg,#22d3ee,#8b5cf6 52%,#f472b6);
   box-shadow:0 0 12px rgba(139,92,246,.9),0 0 26px rgba(34,211,238,.55)}
-/* 填充头部的亮点 */
 #intro .bar i::before{content:"";position:absolute;right:0;top:50%;width:6px;height:6px;border-radius:50%;
   transform:translate(50%,-50%);background:#f0feff;
   box-shadow:0 0 10px #22d3ee,0 0 22px rgba(139,92,246,.95)}
-/* 填充体上掠过的一道高光 */
 #intro .bar i::after{content:"";position:absolute;inset:0;border-radius:99px;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
-  background-size:60% 100%;background-repeat:no-repeat;
-  animation:barShine 1.1s linear infinite}
-@keyframes barShine{from{background-position:-60% 0}to{background-position:160% 0}}
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);
+  background-size:55% 100%;background-repeat:no-repeat;
+  animation:barShine 1.25s linear infinite}
+@keyframes barShine{from{background-position:-55% 0}to{background-position:165% 0}}
+
+/* 四角括号，科技感 */
+#intro .c{position:absolute;width:9px;height:9px;border:1px solid rgba(130,190,255,.6);
+  pointer-events:none;opacity:.85;box-shadow:0 0 8px rgba(80,160,255,.25)}
+#intro .c1{left:-10px;top:-11px;border-right:0;border-bottom:0}
+#intro .c2{right:-10px;top:-11px;border-left:0;border-bottom:0}
+#intro .c3{left:-10px;bottom:-11px;border-right:0;border-top:0}
+#intro .c4{right:-10px;bottom:-11px;border-left:0;border-top:0}
+
+/* 百分比读数 */
+#intro .pct{margin-top:14px;font-family:var(--mono);font-size:12px;letter-spacing:.28em;
+  color:rgba(214,228,255,.78);font-variant-numeric:tabular-nums;
+  text-shadow:0 0 12px rgba(34,211,238,.35)}
+#intro .pct b{font-weight:600;color:#eaf3ff}
 
 /* —— 渐变字 —— */
 #intro .word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -468,7 +481,13 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 </head>
 <body>
 <div id="intro" aria-hidden="true">
-  <div class="bar"><i></i></div>
+  <div class="hud">
+    <div class="barwrap">
+      <div class="bar"><i></i></div>
+      <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
+    </div>
+    <div class="pct">LOADING <b>0%</b></div>
+  </div>
   <div class="word"><span>z</span><span>x</span><span>l</span><span>l</span></div>
   <div class="scan"></div>
 </div>
@@ -803,22 +822,26 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 })();
 </script>
 <script>
-/* 入场：科技风进度条加载 → 融成 zxll 渐变字 → 像灯管一样断续闪几下 → 常亮 → 竖线自右向左扫过，字随之被抹掉 → 进站 */
+/* 入场：仿真进度条（分段快慢 + 百分比）→ 融成 zxll → 灯管式闪几下 → 常亮 → 竖线向左扫，扫到哪字就消到哪 → 进站 */
 (function () {
   var html = document.documentElement;
   if (!html.classList.contains('intro-run')) return;
   var box = document.getElementById('intro');
   if (!box) { html.classList.remove('intro-run'); return; }
 
-  var bar  = box.querySelector('.bar');
-  var fill = box.querySelector('.bar i');
-  var word = box.querySelector('.word');
-  var scan = box.querySelector('.scan');
-  var done = false, timers = [];
+  var hud   = box.querySelector('.hud');
+  var wrap  = box.querySelector('.barwrap');
+  var bar   = box.querySelector('.bar');
+  var fill  = box.querySelector('.bar i');
+  var pct   = box.querySelector('.pct b');
+  var word  = box.querySelector('.word');
+  var scan  = box.querySelector('.scan');
+  var done = false, timers = [], ticker = null;
 
   function end() {
     if (done) return;
     done = true;
+    if (ticker) cancelAnimationFrame(ticker);
     timers.forEach(clearTimeout);
     html.classList.remove('intro-run', 'intro-out');
     if (box && box.parentNode) box.parentNode.removeChild(box);
@@ -832,49 +855,71 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   }
 
   // —— 时间轴（毫秒）——
-  var T_BAR    = 0,    BAR_DUR  = 420;                      // 进度条浮出
-  var T_FILL   = 220,  FILL_DUR = 1780;                     // 慢慢加载满
-  var T_FLASH  = 2000;                                      // 满格闪一下
-  var T_WORD   = 2180, WORD_DUR = 430;                      // 进度条收起，zxll 浮出
-  var T_BLINK  = 2680, BLINK_DUR = 1700;                    // 像灯一样断续闪
-  var T_SCAN   = 4650, SCAN_DUR  = 1300;                    // 竖线向左扫，字被抹掉
-  var T_OUT    = 6060, OUT_DUR   = 580;                     // 揭开主页
-  var END      = 6800;
+  var T_HUD   = 0,    HUD_DUR  = 480;     // 加载区浮出
+  var T_FILL  = 280,  FILL_DUR = 2900;    // 进度条走走停停
+  var T_FLASH = 3210;                     // 满格闪一下
+  var T_WORD  = 3380, WORD_DUR = 520;     // 收成字宽，zxll 浮出
+  var T_BLINK = 3930, BLINK_DUR = 2000;   // 灯管式断续闪
+  var T_SCAN  = 6120, SCAN_DUR  = 1900;   // 竖线向左扫，字跟着被抹掉
+  var T_OUT   = 8120, OUT_DUR   = 620;    // 揭开主页
+  var END     = 8900;
 
-  // ① 进度条浮出
-  bar.animate([
-    { opacity: 0, transform: 'translate(-50%,-50%) scaleX(.9)' },
-    { opacity: 1, transform: 'translate(-50%,-50%) scaleX(1)' }
-  ], { duration: BAR_DUR, delay: T_BAR, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' });
+  // ① 加载区浮出
+  hud.animate([
+    { opacity: 0, transform: 'translate(-50%,-46%)' },
+    { opacity: 1, transform: 'translate(-50%,-50%)' }
+  ], { duration: HUD_DUR, delay: T_HUD, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' });
 
-  // ② 渐变填充一点点走满
+  // ② 进度：先猛一下，再卡一卡，中途顿住，最后一点点挪 —— 像真的在加载
   fill.animate([
     { width: '0%' },
-    { width: '100%' }
-  ], { duration: FILL_DUR, delay: T_FILL, fill: 'forwards', easing: 'cubic-bezier(.45,.02,.22,1)' });
+    { width: '22%',  offset: .086, easing: 'cubic-bezier(.2,.9,.3,1)' },   // 一下冲到 22%
+    { width: '26%',  offset: .259, easing: 'linear' },                       // 卡住，慢慢挤
+    { width: '58%',  offset: .379, easing: 'cubic-bezier(.3,.75,.35,1)' },   // 又快一段
+    { width: '61%',  offset: .586, easing: 'linear' },                       // 再顿一顿
+    { width: '85%',  offset: .724, easing: 'cubic-bezier(.35,.7,.4,1)' },    // 再冲一段
+    { width: '88%',  offset: .897, easing: 'linear' },                       // 一点点挪
+    { width: '100%', offset: 1,    easing: 'ease-out' }                      // 最后补满
+  ], { duration: FILL_DUR, delay: T_FILL, fill: 'forwards' });
 
-  // ③ 满格时闪一下光
+  // 百分比跟着真实的条宽走
+  (function follow() {
+    var t0 = performance.now();
+    function loop(now) {
+      if (done) return;
+      var w = bar.getBoundingClientRect().width || 1;
+      var p = Math.min(100, Math.round((fill.getBoundingClientRect().width / w) * 100));
+      pct.textContent = p + '%';
+      if (now - t0 < FILL_DUR + T_FILL + 60) ticker = requestAnimationFrame(loop);
+    }
+    ticker = requestAnimationFrame(loop);
+  })();
+
+  // ③ 满格闪一下
   bar.animate([
     { filter: 'brightness(1) saturate(1)' },
-    { filter: 'brightness(2) saturate(1.3)' },
+    { filter: 'brightness(2.1) saturate(1.35)' },
     { filter: 'brightness(1) saturate(1)' }
-  ], { duration: 340, delay: T_FLASH, fill: 'forwards', easing: 'ease-out' });
+  ], { duration: 360, delay: T_FLASH, fill: 'forwards', easing: 'ease-out' });
 
-  // ④ 进度条先收成和 zxll 一样宽，再淡掉；字就着这条光浮出来
+  // ④ 加载区收成和字一样宽再淡掉，zxll 就着这条光浮出来
   var wWord = word.getBoundingClientRect().width || 260;
-  var wBar  = bar.getBoundingClientRect().width || 320;
-  bar.animate([
-    { opacity: 1, width: wBar + 'px' },
-    { width: wWord + 'px', offset: .55 },
-    { opacity: 0, width: wWord + 'px' }
-  ], { duration: 480, delay: T_WORD - 90, fill: 'forwards', easing: 'cubic-bezier(.4,0,.28,1)' });
+  var wBar  = wrap.getBoundingClientRect().width || 320;
+  wrap.animate([
+    { width: wBar + 'px' },
+    { width: wWord + 'px', easing: 'cubic-bezier(.35,0,.3,1)' }
+  ], { duration: 460, delay: T_WORD - 80, fill: 'forwards' });
+  hud.animate([
+    { opacity: 1 },
+    { opacity: 0 }
+  ], { duration: 380, delay: T_WORD + 80, fill: 'forwards', easing: 'ease-in' });
 
   word.animate([
     { opacity: 0, filter: 'blur(7px)' },
     { opacity: 1, filter: 'blur(0)' }
   ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'ease-out' });
 
-  // ⑤ 像灯管接触不良：断断续续闪几下，最后常亮
+  // ⑤ 灯管接触不良：断断续续闪几下，越来越稳，最后常亮
   word.animate([
     { opacity: 1,   offset: 0 },
     { opacity: .05, offset: .05 },
@@ -889,27 +934,31 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { opacity: 1,   offset: .6 },
     { opacity: .3,  offset: .72 },
     { opacity: 1,   offset: .8 },
-    { opacity: .7,  offset: .88 },
+    { opacity: .72, offset: .88 },
     { opacity: 1,   offset: 1 }
   ], { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
-  // ⑥ 竖线从字的右边走到左边，扫过之处字被抹掉
+  // ⑥ 竖线自右向左扫：同一条时间曲线、同一段几何范围，线的边缘永远压在字的切口上
   var r = word.getBoundingClientRect();
-  var wLeft  = r.width ? r.left  : (window.innerWidth / 2 - 80);
-  var wRight = r.width ? r.right : (window.innerWidth / 2 + 80);
+  var wW  = r.width  || 260;
+  var wL  = r.width  ? r.left  : (window.innerWidth / 2 - wW / 2);
+  var wR  = r.width  ? r.right : (window.innerWidth / 2 + wW / 2);
   scan.style.height = Math.max(Math.round((r.height || 120) * .94), 54) + 'px';
 
-  scan.animate([
-    { transform: 'translate(' + (wRight + 6) + 'px,-50%)', opacity: 0 },
-    { opacity: 1, offset: .1 },
-    { opacity: 1, offset: .9 },
-    { transform: 'translate(' + (wLeft - 6) + 'px,-50%)', opacity: 0 }
-  ], { duration: SCAN_DUR, delay: T_SCAN, fill: 'forwards', easing: 'cubic-bezier(.42,0,.34,1)' });
+  var ease = 'cubic-bezier(.4,0,.35,1)';
 
+  scan.animate([
+    { transform: 'translate(' + wR + 'px,-50%)', opacity: 0 },
+    { opacity: 1, offset: .06 },
+    { opacity: 1, offset: .94 },
+    { transform: 'translate(' + wL + 'px,-50%)', opacity: 0 }
+  ], { duration: SCAN_DUR, delay: T_SCAN, fill: 'forwards', easing: ease });
+
+  // 切口与竖线同延迟、同时长、同曲线，绝不落后
   word.animate([
-    { clipPath: 'inset(0 0% 0 0)' },
-    { clipPath: 'inset(0 100% 0 0)' }
-  ], { duration: SCAN_DUR, delay: T_SCAN + 40, fill: 'forwards', easing: 'cubic-bezier(.42,0,.34,1)' });
+    { clipPath: 'inset(0 0px 0 0)' },
+    { clipPath: 'inset(0 ' + wW + 'px 0 0)' }
+  ], { duration: SCAN_DUR, delay: T_SCAN, fill: 'forwards', easing: ease });
 
   // ⑦ 揭开遮罩，主页带一点模糊浮上来
   timers.push(setTimeout(function () {
