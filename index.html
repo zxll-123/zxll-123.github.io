@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陈以澜 · 全栈工程师 / 开源爱好者</title>
+<meta name="description" content="陈以澜的个人主页：全栈工程师，专注开发者工具与 AI 应用，开源项目与文章集合。">
+<meta name="author" content="陈以澜">
+<meta name="theme-color" content="#06070b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="陈以澜 · 全栈工程师 / 开源爱好者">
+<meta property="og:description" content="写代码、做工具、把想法开源出去。">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090b11'/%3E%3Cpath d='M22 20 10 32l12 12M42 20l12 12-12 12' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Person",
+  "name": "陈以澜",
+  "alternateName": "Yilan Chen",
+  "jobTitle": "全栈工程师",
+  "url": "https://zxll-123.github.io",
+  "sameAs": ["https://github.com/zxll-123"]
+}
+</script>
+<style>
+/* ============ 基础变量 ============ */
+:root{
+  --bg:#06070b;
+  --bg-soft:#090b11;
+  --line:rgba(255,255,255,.09);
+  --line-soft:rgba(255,255,255,.055);
+  --txt:#e9ebf1;
+  --muted:#8d95a8;
+  --dim:#5d6577;
+  --cyan:#22d3ee;
+  --violet:#8b5cf6;
+  --pink:#f472b6;
+  --grad:linear-gradient(100deg,#22d3ee 0%,#8b5cf6 55%,#f472b6 100%);
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  --nav-h:66px;
+  --wrap:1160px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:88px;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--txt);
+  font-family:var(--sans);font-size:16px;line-height:1.7;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:rgba(139,92,246,.35);color:#fff}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:-9999px;top:0;padding:10px 16px;background:#111;border-radius:0 0 8px 0;z-index:100}
+.skip:focus{left:0}
+
+/* ============ 背景特效 ============ */
+.bg-fx{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-grid{
+  position:absolute;inset:-10%;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 20%,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0%,#000 20%,transparent 78%);
+}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.42;animation:float 22s ease-in-out infinite}
+.orb-a{width:520px;height:520px;top:-180px;left:-120px;background:radial-gradient(circle,#1e3a8a,#22d3ee 70%)}
+.orb-b{width:460px;height:460px;top:-120px;right:-140px;background:radial-gradient(circle,#4c1d95,#8b5cf6 70%);animation-delay:-7s}
+.orb-c{width:380px;height:380px;top:420px;left:38%;background:radial-gradient(circle,#831843,#f472b6 70%);opacity:.22;animation-delay:-13s}
+@keyframes float{
+  0%,100%{transform:translate3d(0,0,0) scale(1)}
+  33%{transform:translate3d(28px,36px,0) scale(1.06)}
+  66%{transform:translate3d(-24px,18px,0) scale(.96)}
+}
+.bg-noise{
+  position:absolute;inset:0;opacity:.035;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============ 布局 ============ */
+.wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 24px;position:relative}
+main{position:relative;z-index:1}
+section{position:relative;padding:104px 0}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--cyan);margin:0 0 16px
+}
+.eyebrow::before{content:"";width:26px;height:1px;background:linear-gradient(90deg,var(--cyan),transparent)}
+h2{font-size:clamp(26px,3.2vw,40px);line-height:1.25;letter-spacing:-.02em;margin:0 0 14px;font-weight:700}
+.sec-sub{color:var(--muted);max-width:620px;margin:0 0 44px;font-size:15.5px}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ============ 导航 ============ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:50;height:var(--nav-h);
+  display:flex;align-items:center;
+  border-bottom:1px solid transparent;transition:background .3s,border-color .3s,backdrop-filter .3s
+}
+.nav.scrolled{background:rgba(6,7,11,.72);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border-bottom-color:var(--line-soft)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:-.01em;font-size:15px}
+.brand-mark{
+  width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(145deg,rgba(34,211,238,.18),rgba(139,92,246,.18));
+  border:1px solid rgba(139,92,246,.35);font-family:var(--mono);font-size:13px;color:#cfe9f5
+}
+.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links a{
+  padding:8px 13px;border-radius:999px;font-size:13.5px;color:var(--muted);
+  transition:color .2s,background .2s
+}
+.nav-links a:hover{color:var(--txt);background:rgba(255,255,255,.05)}
+.nav-links a.active{color:var(--txt)}
+.nav-links a.active::after{content:"";display:block;height:2px;margin-top:-6px;border-radius:2px;background:var(--grad)}
+.btn{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:999px;
+  font-size:14px;font-weight:600;border:1px solid transparent;cursor:pointer;
+  transition:transform .18s,box-shadow .25s,background .25s,border-color .25s;white-space:nowrap
+}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--grad);color:#08090e;box-shadow:0 8px 28px -10px rgba(139,92,246,.85)}
+.btn-primary:hover{box-shadow:0 12px 34px -8px rgba(139,92,246,.95)}
+.btn-ghost{border-color:var(--line);color:var(--txt);background:rgba(255,255,255,.03)}
+.btn-ghost:hover{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.06)}
+.btn-sm{padding:7px 14px;font-size:13px}
+.nav-cta{display:flex;align-items:center;gap:10px}
+.burger{display:none;width:40px;height:40px;border:1px solid var(--line);border-radius:11px;align-items:center;justify-content:center;flex-direction:column;gap:5px}
+.burger span{width:16px;height:1.6px;background:var(--txt);border-radius:2px;transition:transform .25s,opacity .25s}
+.burger.active span:nth-child(1){transform:translateY(6.6px) rotate(45deg)}
+.burger.active span:nth-child(2){opacity:0}
+.burger.active span:nth-child(3){transform:translateY(-6.6px) rotate(-45deg)}
+.drawer{
+  position:fixed;top:var(--nav-h);left:0;right:0;z-index:49;
+  background:rgba(8,10,15,.97);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--line-soft);
+  padding:14px 24px 22px;display:none;flex-direction:column;gap:2px
+}
+.drawer.open{display:flex}
+.drawer a{padding:12px 4px;color:var(--muted);font-size:15px;border-bottom:1px solid rgba(255,255,255,.04)}
+.drawer a:last-child{border-bottom:0}
+
+/* ============ Hero ============ */
+.hero{padding:calc(var(--nav-h) + 76px) 0 0;overflow:hidden}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(340px circle at var(--mx,50%) var(--my,30%),rgba(34,211,238,.09),transparent 68%)
+}
+.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:56px;align-items:center}
+.pill{
+  display:inline-flex;align-items:center;gap:9px;padding:7px 15px 7px 11px;border-radius:999px;
+  border:1px solid rgba(34,211,238,.28);background:rgba(34,211,238,.06);
+  font-size:12.5px;color:#a9e8f5;letter-spacing:.01em;margin-bottom:26px
+}
+.dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.55);animation:pulse 2.4s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.hero h1{
+  font-size:clamp(34px,5.1vw,62px);line-height:1.1;letter-spacing:-.03em;
+  margin:0 0 18px;font-weight:800
+}
+.hero-role{
+  font-family:var(--mono);font-size:clamp(13px,1.55vw,16.5px);color:#b9c2d4;
+  margin:0 0 20px;min-height:1.7em;display:flex;align-items:center;
+  white-space:nowrap;overflow:hidden
+}
+#typed{white-space:nowrap;overflow:hidden;text-overflow:clip}
+.caret{flex:0 0 auto;width:7px;height:1.02em;background:var(--cyan);display:inline-block;margin-left:3px;animation:blink 1.05s steps(2,start) infinite;border-radius:1px}
+@keyframes blink{to{visibility:hidden}}
+.hero-desc{color:var(--muted);font-size:16px;max-width:520px;margin:0 0 32px}
+.hero-desc strong{color:#cdd5e4;font-weight:600}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:34px}
+.hero-meta{list-style:none;display:flex;flex-wrap:wrap;gap:10px 26px;padding:0;margin:0;font-size:13px;color:var(--dim)}
+.hero-meta li{display:flex;align-items:center;gap:7px}
+.hero-meta svg{width:14px;height:14px;stroke:var(--dim)}
+
+/* 终端卡片 */
+.terminal{
+  border-radius:16px;border:1px solid var(--line);
+  background:linear-gradient(165deg,rgba(18,22,32,.94),rgba(9,11,17,.97));
+  box-shadow:0 40px 90px -40px rgba(0,0,0,.9),0 0 0 1px rgba(139,92,246,.06),inset 0 1px 0 rgba(255,255,255,.05);
+  overflow:hidden;font-family:var(--mono);font-size:12.6px;line-height:1.85
+}
+.terminal-bar{
+  display:flex;align-items:center;gap:8px;padding:11px 14px;
+  border-bottom:1px solid var(--line-soft);background:rgba(255,255,255,.022)
+}
+.terminal-bar i{width:10px;height:10px;border-radius:50%;display:block}
+.tb-red{background:#ff5f57}.tb-yellow{background:#febc2e}.tb-green{background:#28c840}
+.terminal-title{margin-left:8px;color:var(--dim);font-size:11.5px;letter-spacing:.04em}
+.terminal-body{padding:18px 18px 22px;overflow:hidden}
+.tl{white-space:pre-wrap;word-break:break-word}
+.tl .prompt{color:var(--cyan)}
+.tl .cmd{color:#e6e9f2}
+.tl .out{color:#7d8798}
+.tl .key{color:#a78bfa}
+.tl .str{color:#5eead4}
+.tl .num{color:#fbbf24}
+.tl .cmt{color:#4d5567}
+.tl .ok{color:#34d399}
+.terminal-glow{height:1px;background:linear-gradient(90deg,transparent,rgba(34,211,238,.7),rgba(139,92,246,.7),transparent)}
+
+/* 滚动技术条 */
+.marquee{margin-top:88px;padding:22px 0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);overflow:hidden;position:relative;
+  mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.marquee-track{display:flex;gap:44px;width:max-content;animation:scroll-x 38s linear infinite}
+.marquee-track span{font-family:var(--mono);font-size:13px;color:#6b7488;letter-spacing:.06em;display:flex;align-items:center;gap:44px;white-space:nowrap}
+.marquee-track span::after{content:"◆";color:rgba(139,92,246,.45);font-size:8px}
+@keyframes scroll-x{to{transform:translateX(-50%)}}
+
+/* ============ 关于 ============ */
+.about-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:48px;align-items:start}
+.about-text p{color:var(--muted);margin:0 0 18px;font-size:15.5px}
+.about-text p:last-child{margin-bottom:0}
+.about-text em{color:#c4cde0;font-style:normal;border-bottom:1px dashed rgba(34,211,238,.5);padding-bottom:1px}
+.facts{
+  border:1px solid var(--line);border-radius:16px;padding:6px 0;
+  background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.012))
+}
+.facts dl{margin:0}
+.facts .row{display:flex;justify-content:space-between;gap:14px;padding:13px 18px;border-bottom:1px solid rgba(255,255,255,.045);font-size:13.5px}
+.facts .row:last-child{border-bottom:0}
+.facts dt{color:var(--dim);font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+.facts dd{margin:0;color:#cfd6e4;text-align:right}
+
+/* ============ 技术栈 ============ */
+.stack-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+.stack-col{
+  border:1px solid var(--line);border-radius:16px;padding:22px 20px;
+  background:linear-gradient(170deg,rgba(255,255,255,.04),rgba(255,255,255,.01));
+  transition:border-color .3s,transform .3s
+}
+.stack-col:hover{border-color:rgba(139,92,246,.4);transform:translateY(-3px)}
+.stack-col h3{
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--dim);margin:0 0 16px;display:flex;align-items:center;gap:8px;font-weight:500
+}
+.stack-col h3 b{color:var(--cyan);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{
+  padding:5px 10px;border-radius:7px;font-family:var(--mono);font-size:11.8px;
+  border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);color:#c3cbdb;
+  transition:color .2s,border-color .2s,background .2s
+}
+.tag:hover{color:#fff;border-color:rgba(34,211,238,.45);background:rgba(34,211,238,.09)}
+.tag.hot{border-color:rgba(139,92,246,.45);background:rgba(139,92,246,.12);color:#d8ccff}
+
+/* ============ 项目 ============ */
+.proj-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.proj{
+  position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  background:linear-gradient(170deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  display:flex;flex-direction:column;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),border-color .32s,box-shadow .32s
+}
+.proj:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.2);box-shadow:0 30px 60px -34px rgba(0,0,0,.95)}
+.proj-thumb{
+  height:132px;position:relative;overflow:hidden;
+  border-bottom:1px solid var(--line-soft);
+  display:grid;place-items:center;
+}
+.proj-thumb::before{
+  content:"";position:absolute;inset:0;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);
+  background-size:26px 26px;
+  mask-image:radial-gradient(circle at 50% 50%,#000,transparent 72%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%,#000,transparent 72%)
+}
+.proj-glyph{
+  font-family:var(--mono);font-size:34px;font-weight:700;letter-spacing:-.04em;
+  position:relative;z-index:1;opacity:.92
+}
+.t1 .proj-thumb{background:radial-gradient(circle at 30% 120%,rgba(34,211,238,.34),transparent 62%)}
+.t1 .proj-glyph{color:#7ee7f7}
+.t2 .proj-thumb{background:radial-gradient(circle at 70% 120%,rgba(139,92,246,.36),transparent 62%)}
+.t2 .proj-glyph{color:#bda5ff}
+.t3 .proj-thumb{background:radial-gradient(circle at 30% 120%,rgba(244,114,182,.32),transparent 62%)}
+.t3 .proj-glyph{color:#f9a8d4}
+.t4 .proj-thumb{background:radial-gradient(circle at 70% 120%,rgba(52,211,153,.3),transparent 62%)}
+.t4 .proj-glyph{color:#6ee7b7}
+.proj-body{padding:20px 22px 22px;display:flex;flex-direction:column;flex:1}
+.proj-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.proj h3{margin:0;font-size:17.5px;letter-spacing:-.01em;font-weight:700}
+.proj-stars{font-family:var(--mono);font-size:12px;color:#fbbf24;display:flex;align-items:center;gap:5px;white-space:nowrap}
+.proj p{margin:0 0 16px;color:var(--muted);font-size:14px;flex:1}
+.proj-foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.proj-links{display:flex;gap:14px;font-size:12.5px;font-family:var(--mono)}
+.proj-links a{color:#93a3bb;display:inline-flex;align-items:center;gap:5px;transition:color .2s}
+.proj-links a:hover{color:var(--cyan)}
+.arrow{transition:transform .25s}
+.proj-links a:hover .arrow{transform:translate(2px,-2px)}
+
+/* ============ 开源 / 贡献图 ============ */
+.os-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;margin-bottom:26px}
+.stat{
+  border:1px solid var(--line);border-radius:14px;padding:18px 20px;
+  background:linear-gradient(170deg,rgba(255,255,255,.04),rgba(255,255,255,.01))
+}
+.stat-num{font-family:var(--mono);font-size:26px;font-weight:700;letter-spacing:-.02em;color:#fff;line-height:1.2}
+.stat-label{font-size:12.5px;color:var(--dim);margin-top:4px}
+.heat-card{
+  border:1px solid var(--line);border-radius:16px;padding:22px 22px 18px;
+  background:linear-gradient(170deg,rgba(255,255,255,.035),rgba(255,255,255,.008))
+}
+.heat-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.heat-top h3{margin:0;font-size:14px;font-weight:600;color:#c9d2e2;font-family:var(--mono);letter-spacing:.02em}
+.heat-legend{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);font-family:var(--mono)}
+.heat-scroll{overflow-x:auto;padding-bottom:4px}
+.heatmap{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3.5px;min-width:640px}
+.cell{width:11px;height:11px;border-radius:2.5px;background:rgba(255,255,255,.055);transition:transform .15s,box-shadow .15s}
+.cell:hover{transform:scale(1.5);box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.cell.l1{background:rgba(34,211,238,.28)}
+.cell.l2{background:rgba(34,211,238,.52)}
+.cell.l3{background:rgba(139,92,246,.72)}
+.cell.l4{background:linear-gradient(135deg,#22d3ee,#8b5cf6)}
+.heat-foot{margin-top:14px;font-size:12px;color:var(--dim);font-family:var(--mono)}
+
+/* ============ 文章 ============ */
+.posts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line-soft)}
+.posts li{border-bottom:1px solid var(--line-soft)}
+.posts a{display:grid;grid-template-columns:110px 1fr auto;gap:20px;align-items:center;padding:20px 6px;transition:background .25s,padding-left .25s}
+.posts a:hover{background:rgba(255,255,255,.025);padding-left:14px}
+.posts time{font-family:var(--mono);font-size:12px;color:var(--dim)}
+.posts .p-title{font-size:15.5px;color:#dbe2ee;transition:color .2s}
+.posts a:hover .p-title{color:var(--cyan)}
+.posts .p-meta{font-size:12px;color:var(--dim);font-family:var(--mono);white-space:nowrap}
+
+/* ============ 联系 ============ */
+.contact{
+  text-align:center;padding:96px 0;
+  border-top:1px solid var(--line-soft);
+  position:relative
+}
+.contact::before{
+  content:"";position:absolute;left:50%;top:0;transform:translateX(-50%);
+  width:min(720px,90%);height:340px;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(139,92,246,.18),transparent 70%)
+}
+.contact h2{font-size:clamp(28px,4vw,48px);max-width:720px;margin:0 auto 18px;line-height:1.18}
+.contact p{color:var(--muted);max-width:520px;margin:0 auto 32px;font-size:15.5px}
+.contact-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.mail-chip{
+  font-family:var(--mono);font-size:13px;color:var(--dim);display:inline-flex;align-items:center;gap:8px;margin-top:6px
+}
+.socials{display:flex;justify-content:center;gap:10px;margin-top:30px;flex-wrap:wrap}
+.socials a{
+  width:42px;height:42px;border-radius:12px;border:1px solid var(--line);
+  display:grid;place-items:center;color:var(--muted);
+  transition:color .2s,border-color .2s,transform .2s,background .2s
+}
+.socials a:hover{color:var(--txt);border-color:rgba(255,255,255,.26);transform:translateY(-2px);background:rgba(255,255,255,.05)}
+.socials svg{width:17px;height:17px;fill:currentColor}
+
+/* ============ 页脚 ============ */
+footer{border-top:1px solid var(--line-soft);padding:30px 0;position:relative;z-index:1}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--dim);font-family:var(--mono)}
+.foot .dotsep{color:rgba(255,255,255,.16)}
+
+/* ============ 动效 ============ */
+[data-reveal]{transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
+html.js-reveal [data-reveal]:not(.in){opacity:0;transform:translateY(18px)}
+html.js-reveal [data-reveal].in{opacity:1;transform:none}
+
+.toast{
+  position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);
+  background:rgba(20,24,34,.96);border:1px solid rgba(139,92,246,.45);
+  color:#e8ecf5;padding:11px 20px;border-radius:999px;font-size:13.5px;
+  box-shadow:0 18px 40px -18px rgba(0,0,0,.9);
+  opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:80;backdrop-filter:blur(10px)
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ 响应式 ============ */
+@media (max-width:1080px){
+  .stack-grid{grid-template-columns:repeat(2,1fr)}
+  .hero-grid{grid-template-columns:1fr;gap:44px}
+  .terminal{justify-self:stretch;max-width:none}
+  .about-grid{grid-template-columns:1fr;gap:32px}
+  .os-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:860px){
+  .nav-links{display:none}
+  .nav-cta .btn-ghost{display:none}
+  .burger{display:flex}
+  .proj-grid{grid-template-columns:1fr}
+  .posts a{grid-template-columns:1fr;gap:6px}
+  .posts .p-meta{display:none}
+  section{padding:76px 0}
+  .hero{padding-top:calc(var(--nav-h) + 56px)}
+  .marquee{margin-top:64px}
+}
+@media (max-width:560px){
+  .wrap{padding:0 18px}
+  .stack-grid{grid-template-columns:1fr}
+  .os-grid{grid-template-columns:1fr 1fr}
+  .hero h1{letter-spacing:-.02em}
+  .hero-meta{gap:8px 16px}
+  .facts .row{flex-direction:column;gap:2px}
+  .facts dd{text-align:left}
+  .terminal{font-size:11.4px}
+  .contact{padding:72px 0}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  html{scroll-behavior:auto}
+  [data-reveal]{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<div class="bg-fx" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <div class="orb orb-a"></div>
+  <div class="orb orb-b"></div>
+  <div class="orb orb-c"></div>
+  <div class="bg-noise"></div>
+</div>
+
+<!-- ===== 导航 ===== -->
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#home">
+      <span class="brand-mark">&lt;/&gt;</span>
+      <span>陈以澜</span>
+    </a>
+    <nav class="nav-links" aria-label="主导航">
+      <a href="#about">关于</a>
+      <a href="#stack">技术栈</a>
+      <a href="#projects">项目</a>
+      <a href="#opensource">开源</a>
+      <a href="#writing">文章</a>
+      <a href="#contact">联系</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="btn btn-ghost btn-sm" href="https://github.com/zxll-123" target="_blank" rel="noopener">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="#contact">聊聊</a>
+      <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="drawer">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="drawer" id="drawer">
+  <a href="#about">关于</a>
+  <a href="#stack">技术栈</a>
+  <a href="#projects">项目</a>
+  <a href="#opensource">开源</a>
+  <a href="#writing">文章</a>
+  <a href="#contact">联系</a>
+</div>
+
+<main id="main">
+
+  <!-- ===== 首页 Hero ===== -->
+  <section class="hero" id="home">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="pill"><span class="dot"></span>目前开放远程合作与开源项目共建</span>
+        <h1>你好，我是<br><span class="grad-text">陈以澜</span></h1>
+        <p class="hero-role"><span id="typed">全栈工程师 / Full-stack Developer</span><span class="caret" aria-hidden="true"></span></p>
+        <p class="hero-desc">
+          写代码十年，喜欢把复杂问题拆成干净的模块。日常在 <strong>TypeScript</strong> 与 <strong>Go</strong> 之间来回切换，最近在折腾 AI 与开发者工具的交叉地带 —— 把想象力变成能跑的东西。
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#projects">
+            查看项目
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/zxll-123" target="_blank" rel="noopener">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C18.6 4.7 19.6 5 19.6 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+            GitHub
+          </a>
+        </div>
+        <ul class="hero-meta">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            中国 · 杭州（远程优先）
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18v12H3z"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            7 年工程经验
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+            UTC+8 · 随时可约
+          </li>
+        </ul>
+      </div>
+
+      <div class="terminal" aria-hidden="true">
+        <div class="terminal-bar">
+          <i class="tb-red"></i><i class="tb-yellow"></i><i class="tb-green"></i>
+          <span class="terminal-title">~/yilan — zsh</span>
+        </div>
+        <div class="terminal-body">
+<div class="tl"><span class="prompt">➜</span> <span class="cmd">whoami</span>
+<span class="out">chen-yilan · full-stack developer · open-sourcer</span></div>
+<div class="tl"><span class="prompt">➜</span> <span class="cmd">cat stack.json</span>
+<span class="out">{</span>
+<span class="out">  <span class="key">"lang"</span>: [<span class="str">"TypeScript"</span>, <span class="str">"Go"</span>, <span class="str">"Python"</span>],</span>
+<span class="out">  <span class="key">"infra"</span>: [<span class="str">"Docker"</span>, <span class="str">"K8s"</span>, <span class="str">"PostgreSQL"</span>],</span>
+<span class="out">  <span class="key">"focus"</span>: <span class="str">"AI × DevTools"</span></span>
+<span class="out">}</span></div>
+<div class="tl"><span class="prompt">➜</span> <span class="cmd">git log --oneline -3</span>
+<span class="out"><span class="num">a1f2c3d</span> feat: 把想法变成能跑的东西 <span class="cmt">(2 小时前)</span></span>
+<span class="out"><span class="num">8b9e014</span> fix: 删掉多余的抽象层 <span class="cmt">(昨天)</span></span>
+<span class="out"><span class="num">3c7d522</span> docs: 写清楚比写聪明重要 <span class="cmt">(3 天前)</span></span></div>
+<div class="tl"><span class="prompt">➜</span> <span class="cmd">npm run deploy</span>
+<span class="ok">✔ 构建完成 · 已上线 · 0 个报错</span></div>
+<div class="tl"><span class="prompt">➜</span> <span class="cmd">_</span></div>
+        </div>
+        <div class="terminal-glow"></div>
+      </div>
+    </div>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>TypeScript</span><span>React</span><span>Next.js</span><span>Node.js</span><span>Go</span><span>Rust</span><span>Python</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span><span>Kubernetes</span><span>AWS</span><span>Tailwind CSS</span><span>GraphQL</span>
+        <span>TypeScript</span><span>React</span><span>Next.js</span><span>Node.js</span><span>Go</span><span>Rust</span><span>Python</span><span>PostgreSQL</span><span>Redis</span><span>Docker</span><span>Kubernetes</span><span>AWS</span><span>Tailwind CSS</span><span>GraphQL</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 关于 ===== -->
+  <section id="about">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>01 / About</p>
+      <div class="about-grid">
+        <div class="about-text">
+          <h2 data-reveal>把工程当成手艺来打磨</h2>
+          <p data-reveal>我是陈以澜，一名全栈工程师。从 2019 年写第一个生产环境项目开始，做过 SaaS 后台、实时协作编辑器、也写过跑在边缘节点上的网关。习惯在动手前先想清楚<em>数据怎么流、边界在哪</em>，再决定代码怎么写。</p>
+          <p data-reveal>工作之外，我把大部分时间放在开源上：维护几个中小型项目，也长期给别人的仓库提 PR、改文档、修边角 bug。相信好的工具能放大一个人的能力，所以喜欢做「让开发者少点几下鼠标」的东西。</p>
+          <p data-reveal>如果你在做有意思的产品，或者需要一个能独立把系统从 0 推到上线的人，欢迎随时找我聊聊。</p>
+        </div>
+        <aside class="facts" data-reveal>
+          <dl>
+            <div class="row"><dt>role</dt><dd>全栈工程师</dd></div>
+            <div class="row"><dt>focus</dt><dd>AI × 开发者工具</dd></div>
+            <div class="row"><dt>stack</dt><dd>TypeScript / Go</dd></div>
+            <div class="row"><dt>base</dt><dd>杭州 · 远程优先</dd></div>
+            <div class="row"><dt>status</dt><dd>可接新项目</dd></div>
+            <div class="row"><dt>coffee</dt><dd>手冲 · 浅烘</dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 技术栈 ===== -->
+  <section id="stack">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>02 / Stack</p>
+      <h2 data-reveal>每天在用的工具</h2>
+      <p class="sec-sub" data-reveal>不求全会，只求在关键路径上足够深。加粗的是最顺手的那几件。</p>
+      <div class="stack-grid">
+        <div class="stack-col" data-reveal>
+          <h3><b>01</b> 语言</h3>
+          <div class="tags">
+            <span class="tag hot">TypeScript</span><span class="tag hot">Go</span><span class="tag">Python</span><span class="tag">Rust</span><span class="tag">SQL</span><span class="tag">Bash</span>
+          </div>
+        </div>
+        <div class="stack-col" data-reveal>
+          <h3><b>02</b> 前端</h3>
+          <div class="tags">
+            <span class="tag hot">React</span><span class="tag hot">Next.js</span><span class="tag">Vue 3</span><span class="tag">Tailwind</span><span class="tag">Vite</span><span class="tag">Three.js</span>
+          </div>
+        </div>
+        <div class="stack-col" data-reveal>
+          <h3><b>03</b> 后端</h3>
+          <div class="tags">
+            <span class="tag hot">Node.js</span><span class="tag hot">Go Fiber</span><span class="tag">PostgreSQL</span><span class="tag">Redis</span><span class="tag">gRPC</span><span class="tag">Prisma</span>
+          </div>
+        </div>
+        <div class="stack-col" data-reveal>
+          <h3><b>04</b> 工程化</h3>
+          <div class="tags">
+            <span class="tag hot">Docker</span><span class="tag">Kubernetes</span><span class="tag">GitHub Actions</span><span class="tag">Terraform</span><span class="tag">AWS</span><span class="tag">Grafana</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 项目 ===== -->
+  <section id="projects">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>03 / Projects</p>
+      <h2 data-reveal>做过的一些东西</h2>
+      <p class="sec-sub" data-reveal>从组件库到工作流引擎，都是自己从第一行代码写到上线、再写到有人用的项目。</p>
+      <div class="proj-grid">
+
+        <article class="proj t1" data-reveal>
+          <div class="proj-thumb"><div class="proj-glyph">Nebula</div></div>
+          <div class="proj-body">
+            <div class="proj-head">
+              <h3>Nebula UI</h3>
+              <span class="proj-stars">★ 3.2k</span>
+            </div>
+            <p>面向数据密集型应用的 React 组件库，内置虚拟滚动、可编辑表格与键盘导航，暗色主题开箱即用。</p>
+            <div class="proj-foot">
+              <div class="tags"><span class="tag">React</span><span class="tag">TypeScript</span></div>
+              <div class="proj-links">
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">文档 <span class="arrow">↗</span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="proj t2" data-reveal>
+          <div class="proj-thumb"><div class="proj-glyph">Flow</div></div>
+          <div class="proj-body">
+            <div class="proj-head">
+              <h3>FlowPilot</h3>
+              <span class="proj-stars">★ 1.8k</span>
+            </div>
+            <p>轻量工作流编排引擎，用 YAML 描述 DAG，支持重试、超时与可视化追踪，单二进制部署。</p>
+            <div class="proj-foot">
+              <div class="tags"><span class="tag">Go</span><span class="tag">SQLite</span></div>
+              <div class="proj-links">
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">演示 <span class="arrow">↗</span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="proj t3" data-reveal>
+          <div class="proj-thumb"><div class="proj-glyph">Ink</div></div>
+          <div class="proj-body">
+            <div class="proj-head">
+              <h3>Inkdown</h3>
+              <span class="proj-stars">★ 940</span>
+            </div>
+            <p>极简 Markdown 编辑器，本地优先、纯文本存储，实时预览与导出 PDF，启动不到 300ms。</p>
+            <div class="proj-foot">
+              <div class="tags"><span class="tag">Electron</span><span class="tag">Rust</span></div>
+              <div class="proj-links">
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">下载 <span class="arrow">↗</span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="proj t4" data-reveal>
+          <div class="proj-thumb"><div class="proj-glyph">Lens</div></div>
+          <div class="proj-body">
+            <div class="proj-head">
+              <h3>QueryLens</h3>
+              <span class="proj-stars">★ 620</span>
+            </div>
+            <p>在浏览器里跑的 SQL 分析器，基于 WASM 的 DuckDB，拖入 CSV 就能查询并出图，数据不出本机。</p>
+            <div class="proj-foot">
+              <div class="tags"><span class="tag">WASM</span><span class="tag">Python</span></div>
+              <div class="proj-links">
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
+                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">试用 <span class="arrow">↗</span></a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 开源 ===== -->
+  <section id="opensource">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>04 / Open Source</p>
+      <h2 data-reveal>开源是我学习的方式</h2>
+      <p class="sec-sub" data-reveal>维护自己的项目，也读别人的代码。下面的数字会随提交慢慢变化。</p>
+
+      <div class="os-grid">
+        <div class="stat" data-reveal>
+          <div class="stat-num" data-count="6420">6,420</div>
+          <div class="stat-label">累计获得 Star</div>
+        </div>
+        <div class="stat" data-reveal>
+          <div class="stat-num" data-count="2864">2,864</div>
+          <div class="stat-label">过去一年提交</div>
+        </div>
+        <div class="stat" data-reveal>
+          <div class="stat-num" data-count="137">137</div>
+          <div class="stat-label">合并的 Pull Request</div>
+        </div>
+        <div class="stat" data-reveal>
+          <div class="stat-num" data-count="23">23</div>
+          <div class="stat-label">参与维护的仓库</div>
+        </div>
+      </div>
+
+      <div class="heat-card" data-reveal>
+        <div class="heat-top">
+          <h3>contribution graph · 最近一年</h3>
+          <div class="heat-legend">
+            <span>少</span>
+            <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span>
+            <span>多</span>
+          </div>
+        </div>
+        <div class="heat-scroll">
+          <div class="heatmap" id="heatmap"></div>
+        </div>
+        <p class="heat-foot" id="heat-foot">— 提交记录示意 · 悬停查看每日次数</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 文章 ===== -->
+  <section id="writing">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>05 / Writing</p>
+      <h2 data-reveal>写下来的思考</h2>
+      <p class="sec-sub" data-reveal>技术笔记与一些不那么技术的碎碎念，想到就写。</p>
+      <ul class="posts">
+        <li data-reveal>
+          <a href="#">
+            <time datetime="2026-11-12">2026.11.12</time>
+            <span class="p-title">为什么我把工作流引擎从 Node 重写成了 Go</span>
+            <span class="p-meta">8 min · 工程</span>
+          </a>
+        </li>
+        <li data-reveal>
+          <a href="#">
+            <time datetime="2026-10-04">2026.10.04</time>
+            <span class="p-title">把 LLM 接进开发者工具时，我踩过的五个坑</span>
+            <span class="p-meta">12 min · AI</span>
+          </a>
+        </li>
+        <li data-reveal>
+          <a href="#">
+            <time datetime="2026-08-21">2026.08.21</time>
+            <span class="p-title">类型系统不是装饰品：一次重构带来的思考</span>
+            <span class="p-meta">9 min · TypeScript</span>
+          </a>
+        </li>
+        <li data-reveal>
+          <a href="#">
+            <time datetime="2026-06-30">2026.06.30</time>
+            <span class="p-title">一个人维护开源项目的三年：收益、疲惫与取舍</span>
+            <span class="p-meta">15 min · 随笔</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== 联系 ===== -->
+  <section class="contact" id="contact">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal style="justify-content:center">06 / Contact</p>
+      <h2 data-reveal>有想法？<br><span class="grad-text">一起做点有意思的事</span></h2>
+      <p data-reveal>聊项目、聊技术、或者只是交换一个想法，都欢迎。通常 24 小时内回复。</p>
+      <div class="contact-actions" data-reveal>
+        <button class="btn btn-primary" data-copy="hello@yilan.dev" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M6 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v1"/></svg>
+          复制邮箱
+        </button>
+        <a class="btn btn-ghost" href="mailto:hello@yilan.dev">写封邮件</a>
+      </div>
+      <p class="mail-chip" data-reveal>
+        <span class="dot" style="width:6px;height:6px"></span>hello@yilan.dev
+      </p>
+      <div class="socials" data-reveal>
+        <a href="https://github.com/zxll-123" target="_blank" rel="noopener" aria-label="GitHub">
+          <svg viewBox="0 0 24 24"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C18.6 4.7 19.6 5 19.6 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
+        </a>
+        <a href="https://x.com/" target="_blank" rel="noopener" aria-label="X">
+          <svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L6.3 3.8H4.4L17.8 20z"/></svg>
+        </a>
+        <a href="https://juejin.cn/" target="_blank" rel="noopener" aria-label="掘金">
+          <svg viewBox="0 0 24 24"><path d="M12 2 3 9l9 6 9-6-9-7zm0 8.6L6.2 6.9 12 3.2l5.8 3.7L12 10.6zM3 13.4l9 6 9-6-2.2-1.4L12 16.2 5.2 12 3 13.4zm0 3.7 9 6 9-6-2.2-1.5L12 19.9 5.2 15.6 3 17.1z"/></svg>
+        </a>
+        <a href="mailto:hello@yilan.dev" aria-label="Email">
+          <svg viewBox="0 0 24 24"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3h15A2.5 2.5 0 0 1 22 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 18.5v-13zm2.2-.3 7.8 6 7.8-6H4.2z"/></svg>
+        </a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>© <span id="year">2026</span> 陈以澜 · 保留所有权利</span>
+    <span>Built with vanilla HTML / CSS / JS <span class="dotsep">·</span> Hosted on GitHub Pages</span>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><style>[data-reveal]{opacity:1!important;transform:none!important}</style></noscript>
+
+<script>
+(function () {
+  'use strict';
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 导航状态 ---------- */
+  var nav = document.getElementById('nav');
+  function syncNav() { nav.classList.toggle('scrolled', window.scrollY > 8); }
+  syncNav();
+  window.addEventListener('scroll', syncNav, { passive: true });
+
+  /* ---------- 移动端菜单 ---------- */
+  var burger = document.getElementById('burger');
+  var drawer = document.getElementById('drawer');
+  function closeDrawer() {
+    drawer.classList.remove('open');
+    burger.classList.remove('active');
+    burger.setAttribute('aria-expanded', 'false');
+  }
+  burger.addEventListener('click', function () {
+    var open = drawer.classList.toggle('open');
+    burger.classList.toggle('active', open);
+    burger.setAttribute('aria-expanded', String(open));
+  });
+  Array.prototype.forEach.call(drawer.querySelectorAll('a'), function (a) {
+    a.addEventListener('click', closeDrawer);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+
+  /* ---------- 滚动进场：用实测位置判断，保证内容不会永久隐藏 ---------- */
+  var revealItems = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+  var counters = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
+
+  function viewportH() { return window.innerHeight || document.documentElement.clientHeight; }
+  function entered(el, ratio) {
+    var vh = viewportH();
+    var r = el.getBoundingClientRect();
+    return r.top <= vh * (ratio || 0.94) && r.bottom >= 0;
+  }
+  function revealScan() {
+    var i;
+    for (i = 0; i < revealItems.length; i++) {
+      var el = revealItems[i];
+      if (!el.classList.contains('in') && entered(el)) el.classList.add('in');
+    }
+    for (i = 0; i < counters.length; i++) {
+      if (!counters[i].dataset.done && entered(counters[i], 0.98)) {
+        counters[i].dataset.done = '1';
+        animateCount(counters[i]);
+      }
+    }
+    setActiveNav();
+  }
+  var scanQueued = false;
+  function queueScan() {
+    if (scanQueued) return;
+    scanQueued = true;
+    requestAnimationFrame(function () { scanQueued = false; revealScan(); });
+  }
+
+  if (reduceMotion) {
+    revealItems.forEach(function (el) { el.classList.add('in'); });
+    counters.forEach(function (el) {
+      el.dataset.done = '1';
+      el.textContent = (parseInt(el.getAttribute('data-count'), 10) || 0).toLocaleString('en-US');
+    });
+  } else {
+    document.documentElement.classList.add('js-reveal');
+    revealItems.forEach(function (el, i) {
+      el.style.transitionDelay = (Math.min(i % 4, 3) * 70) + 'ms';
+    });
+    window.addEventListener('scroll', queueScan, { passive: true });
+    window.addEventListener('resize', queueScan);
+    window.addEventListener('hashchange', function () { setTimeout(revealScan, 40); });
+    window.addEventListener('load', revealScan);
+    revealScan();
+    setTimeout(revealScan, 120);
+    setTimeout(revealScan, 600);
+  }
+
+  /* ---------- 打字效果 ---------- */
+  var typed = document.getElementById('typed');
+  var roles = [
+    '全栈工程师 / Full-stack Developer',
+    '开源项目维护者 / Maintainer',
+    'AI × 开发者工具爱好者'
+  ];
+  if (typed) {
+    if (reduceMotion) {
+      typed.textContent = roles[0];
+    } else {
+      var ri = 0, ci = 0, deleting = false;
+      (function tick() {
+        var word = roles[ri];
+        typed.textContent = word.slice(0, ci);
+        var delay = deleting ? 32 : 68;
+        if (!deleting && ci === word.length) {
+          deleting = true; delay = 1800;
+        } else if (deleting && ci === 0) {
+          deleting = false; ri = (ri + 1) % roles.length; delay = 340;
+        } else {
+          ci += deleting ? -1 : 1;
+        }
+        setTimeout(tick, delay);
+      })();
+    }
+  }
+
+  /* ---------- 数字滚动 ---------- */
+  function animateCount(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10) || 0;
+    if (reduceMotion) { el.textContent = target.toLocaleString('en-US'); return; }
+    var start = null, dur = 1400;
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased).toLocaleString('en-US');
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---------- 提交热力图 ---------- */
+  var heat = document.getElementById('heatmap');
+  if (heat) {
+    function mulberry32(a) {
+      return function () {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        var t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+    var rand = mulberry32(20261128);
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var total = 0, days = 371;
+    var start = new Date(today.getTime() - (days - 1) * 86400000);
+    var frag = document.createDocumentFragment();
+
+    var leadBlanks = start.getDay();
+    for (var b = 0; b < leadBlanks; b++) {
+      var blank = document.createElement('div');
+      blank.className = 'cell';
+      blank.style.visibility = 'hidden';
+      frag.appendChild(blank);
+    }
+    for (var d = 0; d < days; d++) {
+      var date = new Date(start.getTime() + d * 86400000);
+      var wd = date.getDay();
+      var isWeekend = (wd === 0 || wd === 6);
+      var r = rand(), count;
+      if (isWeekend) {
+        count = r < 0.62 ? 0 : Math.ceil(rand() * 3);
+      } else {
+        count = r < 0.16 ? 0 : (r < 0.46 ? 1 + Math.floor(rand() * 2) : (r < 0.78 ? 3 + Math.floor(rand() * 3) : 6 + Math.floor(rand() * 7)));
+      }
+      total += count;
+      var level = count === 0 ? 0 : count <= 2 ? 1 : count <= 4 ? 2 : count <= 8 ? 3 : 4;
+      var cell = document.createElement('div');
+      cell.className = 'cell' + (level ? ' l' + level : '');
+      var label = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+      cell.title = label + ' · ' + count + ' 次提交';
+      frag.appendChild(cell);
+    }
+    heat.appendChild(frag);
+    var foot = document.getElementById('heat-foot');
+    if (foot) {
+      foot.textContent = '过去一年共 ' + total.toLocaleString('en-US') + ' 次提交 · 以下是示意数据，接入 GitHub API 或手动替换即可';
+    }
+  }
+
+  /* ---------- 复制邮箱 ---------- */
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
+    btn.addEventListener('click', function () {
+      var text = btn.getAttribute('data-copy');
+      function fallback() {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); toast('邮箱已复制：' + text); }
+        catch (e) { toast('请手动复制：' + text); }
+        document.body.removeChild(ta);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () {
+          toast('邮箱已复制：' + text);
+        }).catch(fallback);
+      } else {
+        fallback();
+      }
+    });
+  });
+
+  /* ---------- 导航高亮 ---------- */
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section[id]'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav-links a'));
+  var navMap = {};
+  navLinks.forEach(function (a) { navMap[a.getAttribute('href').slice(1)] = a; });
+
+  function setActiveNav() {
+    if (!sections || !sections.length) return;
+    var mid = viewportH() * 0.42;
+    var current = '';
+    for (var i = 0; i < sections.length; i++) {
+      var r = sections[i].getBoundingClientRect();
+      if (r.top <= mid && r.bottom > mid) { current = sections[i].id; break; }
+    }
+    navLinks.forEach(function (a) { a.classList.toggle('active', navMap[current] === a); });
+  }
+
+  /* ---------- 鼠标光晕 ---------- */
+  var hero = document.querySelector('.hero');
+  if (hero && window.matchMedia('(pointer: fine)').matches && !reduceMotion) {
+    hero.addEventListener('pointermove', function (e) {
+      var rect = hero.getBoundingClientRect();
+      hero.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+      hero.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+    });
+  }
+
+  /* ---------- 年份 ---------- */
+  document.getElementById('year').textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
