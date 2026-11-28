@@ -864,8 +864,8 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   var T_HUD   = 0,    HUD_DUR  = 480;     // 加载区浮出
   var T_FILL  = 280,  FILL_DUR = 2900;    // 进度条走走停停
   var T_FLASH = 3210;                     // 满格闪一下
-  var T_WORD  = 3380, WORD_DUR = 520;     // 收成字宽，zxll 浮出
-  var T_BLINK = 3930, BLINK_DUR = 2450;   // 灯管式断续闪（末段常亮）
+  var T_WORD  = 3380, WORD_DUR = 660;     // 收成字宽，zxll 浮出
+  var T_BLINK = 4050, BLINK_DUR = 2450;   // 灯管式断续闪（末段常亮）
   var T_SCAN  = 7060, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
   var T_OUT   = 9110, OUT_DUR   = 640;    // 揭开主页
   var END     = 9900;
@@ -918,12 +918,20 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   hud.animate([
     { opacity: 1 },
     { opacity: 0 }
-  ], { duration: 380, delay: T_WORD + 80, fill: 'forwards', easing: 'ease-in' });
+  ], { duration: 300, delay: T_WORD + 130, fill: 'forwards', easing: 'ease-in' });
+
+  // 进度条那条亮线先压薄，再“撑开”成字：字被裁成一条细带，纵向长开
+  bar.animate([
+    { height: '6px', filter: 'brightness(1)' },
+    { height: '3px', filter: 'brightness(2.4)', offset: .5 },
+    { height: '2px', filter: 'brightness(1.6)' }
+  ], { duration: 300, delay: T_WORD - 120, fill: 'forwards', easing: 'ease-out' });
 
   word.animate([
-    { opacity: 0, filter: 'blur(7px)' },
-    { opacity: 1, filter: 'blur(0)' }
-  ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'ease-out' });
+    { opacity: 0, filter: 'blur(6px) brightness(2.4)', clipPath: 'inset(27% 0% 27% 0%)' },
+    { opacity: 1, filter: 'blur(1.2px) brightness(1.5)', clipPath: 'inset(11% 0% 11% 0%)', offset: .38 },
+    { opacity: 1, filter: 'blur(0) brightness(1)', clipPath: 'inset(0% 0% 0% 0%)' }
+  ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'cubic-bezier(.2,.78,.22,1)' });
 
   // ⑤ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
   //    （必须在整块 .word 上做透明度：渐变字靠背景裁字，拆到子元素上会整块不显示）
@@ -937,12 +945,12 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     t = rec + .012 + Math.random() * .03;
   }
 
-  for (var g = 0; g < 3; g++) {                    // 三组抽搐
-    var cnt = 2 + Math.floor(Math.random() * 2);   // 每组 2~3 下
+  for (var g = 0; g < 2; g++) {                    // 两组抽搐（少一点）
+    var cnt = 2;                                   // 每组就 2 下
     for (var i = 0; i < cnt && t < .5; i++) {
       blip(.05 + Math.random() * .22, .014 + Math.random() * .026);   // 一下暗到 5%~27%，15~40ms
     }
-    t += .1 + Math.random() * .09;                 // 组间空一小段，看着才像坏灯
+    t += .17 + Math.random() * .1;                  // 组间空久一点，两处之间隔开
     if (t > .56) break;
   }
 
