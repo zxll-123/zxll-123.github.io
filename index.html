@@ -7,6 +7,17 @@
 <meta name="description" content="zxll 的个人主页。">
 <meta name="author" content="zxll">
 <meta name="theme-color" content="#06070b">
+<script>
+/* 首屏入场：只要本会话还没播过、且不是锚点直达，就先盖一层 */
+(function () {
+  try {
+    if (sessionStorage.getItem('zxll_intro') || location.hash) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.documentElement.classList.add('intro-run');
+  } catch (e) {}
+})();
+</script>
+
 <meta property="og:type" content="website">
 <meta property="og:title" content="zxll">
 <meta property="og:description" content="写代码、做工具、把想法开源出去。">
@@ -141,6 +152,39 @@ h2{font-size:clamp(26px,3.2vw,40px);line-height:1.25;letter-spacing:-.02em;margi
 .drawer.open{display:flex}
 .drawer a{padding:12px 4px;color:var(--muted);font-size:15px;border-bottom:1px solid rgba(255,255,255,.04)}
 .drawer a:last-child{border-bottom:0}
+
+/* ===== 首屏入场：zxll 四个字母化作页面元素 ===== */
+#intro{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center}
+html.intro-run #intro{display:flex}
+#intro .intro-bg{position:absolute;inset:0;transition:opacity .62s ease;
+  background:radial-gradient(760px 460px at 50% 44%,rgba(34,211,238,.11),transparent 62%),
+             radial-gradient(680px 420px at 50% 52%,rgba(139,92,246,.13),transparent 66%),var(--bg)}
+html.intro-pull #intro .intro-bg{opacity:0}
+/* 首屏元素先藏起来，等字母飞过去再露 */
+html.intro-run .pill,html.intro-run .hero h1,html.intro-run .hero-actions,html.intro-run .marquee{
+  opacity:0;filter:blur(7px)}
+html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.intro-out .marquee{
+  animation:introFade .34s ease both}
+@keyframes introFade{from{opacity:0;filter:blur(7px)}to{opacity:1;filter:blur(0)}}
+#intro .intro-txt{display:flex;gap:.01em;font-family:var(--mono);font-weight:700;
+  font-size:clamp(66px,15vw,148px);line-height:1;letter-spacing:-.01em;will-change:transform}
+#intro .intro-txt span{
+  display:inline-block;opacity:0;transform:translateY(34px) scale(.9);filter:blur(14px);
+  background:linear-gradient(100deg,#22d3ee 0%,#8b5cf6 55%,#f472b6 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:ltrIn .66s cubic-bezier(.2,.85,.2,1) forwards;will-change:transform,opacity}
+@keyframes ltrIn{
+  0%{opacity:0;transform:translateY(34px) scale(.9);filter:blur(14px)}
+  62%{opacity:1;filter:blur(0)}
+  100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}
+}
+#intro .intro-bar{position:absolute;left:50%;bottom:33%;transform:translateX(-50%);
+  width:min(200px,42vw);height:2px;border-radius:2px;background:rgba(255,255,255,.10);overflow:hidden}
+#intro .intro-bar i{display:block;height:100%;width:0;background:var(--grad);animation:barGo 1s .3s ease forwards}
+@keyframes barGo{to{width:100%}}
+@media (prefers-reduced-motion: reduce){
+  #intro .intro-txt span{animation:none;opacity:1;transform:none;filter:none}
+}
 
 /* ============ Hero ============ */
 .hero{padding:calc(var(--nav-h) + 76px) 0 0;overflow:hidden}
@@ -405,6 +449,16 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 </style>
 </head>
 <body>
+<div id="intro" aria-hidden="true">
+  <div class="intro-bg"></div>
+  <div class="intro-txt">
+    <span style="animation-delay:.04s">z</span>
+    <span style="animation-delay:.15s">x</span>
+    <span style="animation-delay:.26s">l</span>
+    <span style="animation-delay:.37s">l</span>
+  </div>
+  <div class="intro-bar"><i></i></div>
+</div>
 <a class="skip" href="#main">跳到主要内容</a>
 
 <div class="bg-fx" aria-hidden="true">
@@ -733,6 +787,86 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   /* ---------- 年份 ---------- */
   document.getElementById('year').textContent = new Date().getFullYear();
+})();
+</script>
+<script>
+/* 四个字母依次飞向：状态胶囊 → 大标题 → 联系我 → 技术跑马灯，落到谁身上谁亮起来 */
+(function () {
+  var html = document.documentElement;
+  if (!html.classList.contains('intro-run')) return;
+  var box = document.getElementById('intro');
+  var letters = [].slice.call(box.querySelectorAll('.intro-txt span'));
+  var targets = [
+    document.querySelector('.pill'),
+    document.querySelector('.hero h1'),
+    document.querySelector('.hero-actions .btn'),
+    document.querySelector('.marquee')
+  ];
+  var STAGGER = 150, FLY = 640, HOLD = 940;
+  var done = false, timers = [];
+
+  function end() {
+    if (done) return;
+    done = true;
+    timers.forEach(clearTimeout);
+    targets.forEach(function (t) {
+      if (t) { t.style.opacity = ''; t.style.filter = ''; t.style.transition = ''; }
+    });
+    html.classList.remove('intro-run', 'intro-out', 'intro-pull');
+    if (box && box.parentNode) box.parentNode.removeChild(box);
+    try { sessionStorage.setItem('zxll_intro', '1'); } catch (e) {}
+  }
+
+  function morph() {
+    html.classList.add('intro-pull');
+    letters.forEach(function (el, i) {
+      var t = targets[i];
+      if (!t) return;
+      var a = el.getBoundingClientRect(), b = t.getBoundingClientRect();
+      if (!b.width || !b.height) return;
+
+      var dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+      var dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+      // 等比缩到目标的高度，不做夸张拉扁，避免看起来像糊成一片
+      var sc = Math.min(Math.max(b.height / a.height, .12), 1.1);
+      var to = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')';
+      el.style.animation = 'none';
+      el.style.opacity = '1';
+      el.style.filter = 'none';
+
+      if (el.animate) {
+        el.animate([
+          { transform: 'translate(0,0) scale(1)', opacity: 1, filter: 'blur(0)', offset: 0 },
+          { transform: to, opacity: 1, filter: 'blur(0)', offset: .7 },
+          { transform: to.replace('scale(' + sc + ')', 'scale(' + (sc * 1.16) + ')'), opacity: 0, filter: 'blur(10px)', offset: 1 }
+        ], { duration: FLY, delay: i * STAGGER, fill: 'both', easing: 'cubic-bezier(.35,0,.35,1)' });
+      } else {
+        el.style.transition = 'transform ' + FLY + 'ms ease, opacity .3s ease ' + (FLY * .7) + 'ms';
+        el.style.transform = to;
+        el.style.opacity = '0';
+      }
+
+      // 字母落到目标位置的同一刻，目标元素本身淡入 —— 观感上就是字母变成了它
+      timers.push(setTimeout(function () {
+        t.style.transition = 'opacity .34s ease, filter .34s ease';
+        t.style.opacity = '1';
+        t.style.filter = 'blur(0)';
+      }, HOLD + i * STAGGER + FLY * .62));
+    });
+
+    var tail = HOLD + 3 * STAGGER + FLY + 260;
+    timers.push(setTimeout(end, tail));
+  }
+
+  box.addEventListener('click', end);
+  box.addEventListener('touchstart', end, { passive: true });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' || e.key === 'Enter') end();
+  }, { once: true });
+
+  if (!box) { end(); return; }
+  timers.push(setTimeout(morph, HOLD));
+  timers.push(setTimeout(end, HOLD + 3 * STAGGER + FLY + 900));   // 兜底
 })();
 </script>
 <script src="/hit.js" async></script>
