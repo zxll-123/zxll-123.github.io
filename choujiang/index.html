@@ -32,9 +32,6 @@
           font-size:clamp(20px,2.4vw,34px); font-weight:700; letter-spacing:4px;
           color:#ffe9a8; display:none;
           text-shadow:0 3px 0 #8a1b0d, 0 0 20px rgba(255,190,90,.8); }
-  #reset { position:fixed; right:18px; bottom:14px; font-size:12px; letter-spacing:1px;
-           color:rgba(255,230,180,.6); text-decoration:none; display:none; z-index:9; }
-  #reset:hover { color:#ffe9a8; }
   .reward { display:none; }
   body.is-reward .lottery { display:none; }
   body.is-reward .reward  { display:block; }
@@ -74,7 +71,7 @@
     <div class="sheet" id="sheet"></div>
     <div class="page1">
       <div class="mvbox">
-        <video id="mv" src="mv.mp4" controls preload="metadata" playsinline></video>
+        <video id="mv" src="mv.mp4" controls preload="none" playsinline></video>
       </div>
       <div class="text">
         <!-- 第 1 页的文字写在这里 -->
@@ -83,7 +80,7 @@
     <div class="page10">
       <div class="vid">
         <video id="player" src="video10.mp4"
-               controls preload="metadata" playsinline></video>
+               controls preload="none" playsinline></video>
       </div>
       <div class="text">
         <!-- 第 10 页的文字写在这里 -->
@@ -91,7 +88,6 @@
     </div>
     <button class="back" id="back">返回抽奖</button>
   </div>
-  <a id="reset" href="#">重新开始</a>
 <script>
   var TOTAL = 10;           
   var IMG   = "packet.png";    
@@ -99,21 +95,19 @@
   var box    = document.getElementById('packets');
   var sheet  = document.getElementById('sheet');
   var done   = document.getElementById('done');
-  var reset  = document.getElementById('reset');
   var player = document.getElementById('player');
   var mv     = document.getElementById('mv');
   // 红包
   for (let i = 0; i < TOTAL; i++) {
     var b = document.createElement('button');
     b.className = 'packet';
-    b.innerHTML = '<img src="' + IMG + '" alt="红包">';
+    b.innerHTML = '<img src="' + IMG + '" alt="红包" decoding="async">';
     b.onclick = function () {
       gone.push(i);               
       location.hash = gone.length;  
     };
     box.appendChild(b);
   }
-  for (var p = 1; p <= 10; p++) { new Image().src = "reward" + p + ".jpg"; }
   function render() {
     var n = location.hash.replace('#', '');
     var isReward = n !== '' && gone.length > 0;
@@ -124,7 +118,8 @@
     if (!isFirst) mv.pause();              
     if (isReward) {
       sheet.style.backgroundImage = 'url("reward' + n + '.jpg")';
-      reset.style.display = 'none';
+      var nxt = parseInt(n, 10) + 1;                 // 只预载下一页
+      if (nxt <= TOTAL) { new Image().src = "reward" + nxt + ".jpg"; }
       return;
     }
     // 回到抽奖页
@@ -134,19 +129,10 @@
     }
     done.style.display  = gone.length >= TOTAL ? 'block' : 'none';
     box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';  
-    reset.style.display = gone.length ? 'inline' : 'none';
   }
   window.onhashchange = render;
   // 返回抽奖页
   document.getElementById('back').onclick = function () { location.hash = ''; };
-  // 重新开始
-  reset.onclick = function (e) {
-    e.preventDefault();
-    gone = [];
-    location.hash = '';
-    for (var k = 0; k < box.children.length; k++) box.children[k].className = 'packet';
-    render();
-  };
   render();
 </script>
 </body>
