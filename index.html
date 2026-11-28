@@ -153,7 +153,7 @@ h2{font-size:clamp(26px,3.2vw,40px);line-height:1.25;letter-spacing:-.02em;margi
 .drawer a{padding:12px 4px;color:var(--muted);font-size:15px;border-bottom:1px solid rgba(255,255,255,.04)}
 .drawer a:last-child{border-bottom:0}
 
-/* ===== 首屏入场：zxll 静置 → 散开围成环并逐字慢转 → 环收拢成球 → 球放大 → 主页浮现 ===== */
+/* ===== 首屏入场：科技感进度条加载 → 融成 zxll 渐变字 → 像灯一样断续闪 → 常亮 → 竖线向左扫过把字抹掉 → 进站 ===== */
 #intro{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;
   overflow:hidden;background:var(--bg)}
 html.intro-run #intro{display:flex}
@@ -164,28 +164,45 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
 @keyframes introFade{
   from{opacity:0;filter:blur(8px);transform:translateY(10px)}
   to{opacity:1;filter:blur(0);transform:none}}
-/* 字后的柔光 */
-#intro .halo{position:absolute;width:min(680px,88vw);height:min(680px,88vw);border-radius:50%;
-  pointer-events:none;opacity:0;
-  background:radial-gradient(circle,rgba(139,92,246,.17),rgba(34,211,238,.075) 42%,transparent 68%);
-  filter:blur(8px)}
-/* 字母围成的那个环（细线，围起来时才出现） */
-#intro .ringline{position:absolute;left:50%;top:50%;border-radius:50%;
-  border:1px solid rgba(168,190,255,.18);opacity:0;pointer-events:none;
-  transform:translate(-50%,-50%) scale(.55);
-  box-shadow:inset 0 0 46px rgba(34,211,238,.10),0 0 32px rgba(139,92,246,.10)}
-/* 舞台：以页面中心为原点，四个字先排成一行，再散到环上 */
-#intro .word{position:absolute;left:50%;top:50%;width:0;height:0;
-  font-family:var(--mono);font-weight:700;line-height:1;letter-spacing:-.005em;
-  font-size:clamp(58px,11.6vw,120px)}
-#intro .ltr{position:absolute;left:0;top:0;display:block;opacity:0;will-change:transform,opacity}
-#intro .ltr .g{display:block;will-change:rotate,filter;
+
+/* —— 进度条 —— */
+#intro .bar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:min(340px,66vw);height:6px;border-radius:99px;overflow:hidden;opacity:0;
+  background:rgba(255,255,255,.10);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),inset 0 0 12px rgba(0,0,0,.55),
+    0 0 26px rgba(34,211,238,.18),0 0 54px rgba(139,92,246,.16)}
+/* 细刻度，科技风 */
+#intro .bar::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:repeating-linear-gradient(90deg,
+    rgba(255,255,255,.10) 0 1px, transparent 1px 9px)}
+#intro .bar i{display:block;height:100%;width:0;border-radius:99px;position:relative;
+  background:linear-gradient(90deg,#22d3ee,#8b5cf6 52%,#f472b6);
+  box-shadow:0 0 12px rgba(139,92,246,.9),0 0 26px rgba(34,211,238,.55)}
+/* 填充头部的亮点 */
+#intro .bar i::before{content:"";position:absolute;right:0;top:50%;width:6px;height:6px;border-radius:50%;
+  transform:translate(50%,-50%);background:#f0feff;
+  box-shadow:0 0 10px #22d3ee,0 0 22px rgba(139,92,246,.95)}
+/* 填充体上掠过的一道高光 */
+#intro .bar i::after{content:"";position:absolute;inset:0;border-radius:99px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.75),transparent);
+  background-size:60% 100%;background-repeat:no-repeat;
+  animation:barShine 1.1s linear infinite}
+@keyframes barShine{from{background-position:-60% 0}to{background-position:160% 0}}
+
+/* —— 渐变字 —— */
+#intro .word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;opacity:0;
+  font-family:var(--mono);font-weight:700;line-height:1.06;letter-spacing:-.005em;
+  font-size:clamp(58px,11.6vw,120px);
   background:linear-gradient(100deg,#22d3ee 0%,#8b5cf6 55%,#f472b6 100%);
-  -webkit-background-clip:text;background-clip:text;color:transparent}
-#intro .ball{position:absolute;left:50%;top:50%;width:120px;height:120px;border-radius:50%;
-  transform:translate(-50%,-50%) scale(.2);opacity:0;will-change:transform,opacity;
-  background:conic-gradient(from 210deg,#22d3ee,#8b5cf6 42%,#f472b6 72%,#22d3ee);
-  box-shadow:0 0 70px rgba(139,92,246,.55),0 0 150px rgba(34,211,238,.25)}
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 22px rgba(139,92,246,.35))}
+
+/* —— 向左扫过的竖线 —— */
+#intro .scan{position:absolute;left:0;top:50%;width:3px;height:100px;opacity:0;border-radius:3px;
+  background:linear-gradient(180deg,transparent,#22d3ee 20%,#8b5cf6 52%,#f472b6 80%,transparent);
+  box-shadow:0 0 16px rgba(139,92,246,1),0 0 36px rgba(34,211,238,.6);
+  transform:translate(0,-50%)}
 
 /* ============ Hero ============ */
 .hero{padding:calc(var(--nav-h) + 76px) 0 0;overflow:hidden}
@@ -451,10 +468,9 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 </head>
 <body>
 <div id="intro" aria-hidden="true">
-  <div class="halo"></div>
-  <div class="ringline"></div>
-  <div class="word"><span class="ltr"><span class="g">z</span></span><span class="ltr"><span class="g">x</span></span><span class="ltr"><span class="g">l</span></span><span class="ltr"><span class="g">l</span></span></div>
-  <div class="ball"></div>
+  <div class="bar"><i></i></div>
+  <div class="word"><span>z</span><span>x</span><span>l</span><span>l</span></div>
+  <div class="scan"></div>
 </div>
 <a class="skip" href="#main">跳到主要内容</a>
 
@@ -787,19 +803,17 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 })();
 </script>
 <script>
-/* 入场：zxll 先排成一行静置 → 四个字逐个散开围成一圈、各自慢慢转 → 环收拢成渐变球 → 球放大 → 主页浮现 */
+/* 入场：科技风进度条加载 → 融成 zxll 渐变字 → 像灯管一样断续闪几下 → 常亮 → 竖线自右向左扫过，字随之被抹掉 → 进站 */
 (function () {
   var html = document.documentElement;
   if (!html.classList.contains('intro-run')) return;
   var box = document.getElementById('intro');
   if (!box) { html.classList.remove('intro-run'); return; }
 
-  var word     = box.querySelector('.word');
-  var halo     = box.querySelector('.halo');
-  var ringline = box.querySelector('.ringline');
-  var ball     = box.querySelector('.ball');
-  var letters  = [].slice.call(box.querySelectorAll('.ltr'));
-  var glyphs   = [].slice.call(box.querySelectorAll('.ltr .g'));
+  var bar  = box.querySelector('.bar');
+  var fill = box.querySelector('.bar i');
+  var word = box.querySelector('.word');
+  var scan = box.querySelector('.scan');
   var done = false, timers = [];
 
   function end() {
@@ -817,126 +831,94 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     return;
   }
 
-  // —— 时间轴（毫秒）；整体放慢，每段略微交叠，动作才连得住 ——
-  var IN     = 0,    IN_DUR    = 620,  IN_GAP   = 80;    // 四个字逐个浮起，排成一行 zxll
-  var HOLD   = 2000;                                     // 排好后静静摆着（约 2 秒）
-  var RING   = 2000, RING_DUR  = 1150, RING_GAP = 160;   // 依次散开，围成一圈
-  var ORBIT  = 3800, ORBIT_DUR = 5000;                   // 整圈绕着中心点慢慢转一整圈
-  var MERGE  = 8800, MERGE_DUR = 1150, MERGE_GAP = 170;  // 环收拢，汇入中心
-  var POP    = 9980, POP_DUR   = 470;                    // 渐变球弹出
-  var GROW   = 10300, GROW_DUR = 640;                    // 球放大铺满
-  var REVEAL = 10820, FADE_DUR = 600;                    // 撤遮罩 + 主页浮现
-  var END      = 11480;
+  // —— 时间轴（毫秒）——
+  var T_BAR    = 0,    BAR_DUR  = 420;                      // 进度条浮出
+  var T_FILL   = 220,  FILL_DUR = 1780;                     // 慢慢加载满
+  var T_FLASH  = 2000;                                      // 满格闪一下
+  var T_WORD   = 2180, WORD_DUR = 430;                      // 进度条收起，zxll 浮出
+  var T_BLINK  = 2680, BLINK_DUR = 1700;                    // 像灯一样断续闪
+  var T_SCAN   = 4650, SCAN_DUR  = 1300;                    // 竖线向左扫，字被抹掉
+  var T_OUT    = 6060, OUT_DUR   = 580;                     // 揭开主页
+  var END      = 6800;
 
-  // 环的半径：取屏幕短边的比例，手机上也放得下
-  var R = Math.min(Math.round(Math.min(window.innerWidth, window.innerHeight) * 0.26), 190);
-  R = Math.max(R, 80);
+  // ① 进度条浮出
+  bar.animate([
+    { opacity: 0, transform: 'translate(-50%,-50%) scaleX(.9)' },
+    { opacity: 1, transform: 'translate(-50%,-50%) scaleX(1)' }
+  ], { duration: BAR_DUR, delay: T_BAR, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' });
 
-  var unit = Math.max(letters[1].getBoundingClientRect().width, 14);   // 等宽字体一个字宽
-  var ANG  = [0, 90, 180, 270];                                        // 上 · 右 · 下 · 左
+  // ② 渐变填充一点点走满
+  fill.animate([
+    { width: '0%' },
+    { width: '100%' }
+  ], { duration: FILL_DUR, delay: T_FILL, fill: 'forwards', easing: 'cubic-bezier(.45,.02,.22,1)' });
 
-  function rowT(i) {
-    return 'translate(-50%,-50%) rotate(0deg) translateX(' + ((i - 1.5) * unit).toFixed(1) + 'px) rotate(0deg)';
-  }
-  function ringT(a) {
-    return 'translate(-50%,-50%) rotate(' + a + 'deg) translateX(' + R + 'px) rotate(' + (-a) + 'deg)';
-  }
+  // ③ 满格时闪一下光
+  bar.animate([
+    { filter: 'brightness(1) saturate(1)' },
+    { filter: 'brightness(2) saturate(1.3)' },
+    { filter: 'brightness(1) saturate(1)' }
+  ], { duration: 340, delay: T_FLASH, fill: 'forwards', easing: 'ease-out' });
 
-  ringline.style.width = ringline.style.height = (R * 2 + 34) + 'px';
+  // ④ 进度条先收成和 zxll 一样宽，再淡掉；字就着这条光浮出来
+  var wWord = word.getBoundingClientRect().width || 260;
+  var wBar  = bar.getBoundingClientRect().width || 320;
+  bar.animate([
+    { opacity: 1, width: wBar + 'px' },
+    { width: wWord + 'px', offset: .55 },
+    { opacity: 0, width: wWord + 'px' }
+  ], { duration: 480, delay: T_WORD - 90, fill: 'forwards', easing: 'cubic-bezier(.4,0,.28,1)' });
 
-  // ① 四个字逐个浮起，排成 zxll
-  letters.forEach(function (el, i) {
-    el.animate([
-      { opacity: 0, transform: rowT(i) + ' scale(.94)', filter: 'blur(10px)' },
-      { opacity: 1, transform: rowT(i),                 filter: 'blur(0)' }
-    ], { duration: IN_DUR, delay: IN + i * IN_GAP, fill: 'both', easing: 'cubic-bezier(.22,.8,.2,1)' });
-  });
+  word.animate([
+    { opacity: 0, filter: 'blur(7px)' },
+    { opacity: 1, filter: 'blur(0)' }
+  ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'ease-out' });
 
-  halo.animate([
-    { opacity: 0,  transform: 'scale(.86)' },
-    { opacity: 1,  transform: 'scale(1)',  offset: .55 },
-    { opacity: .8, transform: 'scale(1.06)' }
-  ], { duration: 2300, delay: 620, fill: 'both', easing: 'ease-in-out' });
+  // ⑤ 像灯管接触不良：断断续续闪几下，最后常亮
+  word.animate([
+    { opacity: 1,   offset: 0 },
+    { opacity: .05, offset: .05 },
+    { opacity: 1,   offset: .1 },
+    { opacity: .1,  offset: .16 },
+    { opacity: .92, offset: .2 },
+    { opacity: .04, offset: .26 },
+    { opacity: 1,   offset: .31 },
+    { opacity: .18, offset: .37 },
+    { opacity: 1,   offset: .42 },
+    { opacity: .45, offset: .52 },
+    { opacity: 1,   offset: .6 },
+    { opacity: .3,  offset: .72 },
+    { opacity: 1,   offset: .8 },
+    { opacity: .7,  offset: .88 },
+    { opacity: 1,   offset: 1 }
+  ], { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
-  // ② 依次散开，围成一圈（先稍稍甩出去，再稳稳落到环上）
-  letters.forEach(function (el, i) {
-    var a = ANG[i];
-    el.animate([
-      { transform: rowT(i), opacity: 1, offset: 0 },
-      { transform: 'translate(-50%,-50%) rotate(' + (a * .62) + 'deg) translateX(' + Math.round(R * 1.2) +
-        'px) rotate(' + (-a * .62) + 'deg) scale(1.05)', opacity: 1, offset: .64 },
-      { transform: ringT(a), opacity: 1, offset: 1 }
-    ], { duration: RING_DUR, delay: RING + i * RING_GAP, fill: 'forwards', easing: 'cubic-bezier(.33,0,.26,1)' });
-  });
+  // ⑥ 竖线从字的右边走到左边，扫过之处字被抹掉
+  var r = word.getBoundingClientRect();
+  var wLeft  = r.width ? r.left  : (window.innerWidth / 2 - 80);
+  var wRight = r.width ? r.right : (window.innerWidth / 2 + 80);
+  scan.style.height = Math.max(Math.round((r.height || 120) * .94), 54) + 'px';
 
-  // 环线随后浮现
-  ringline.animate([
-    { opacity: 0,   transform: 'translate(-50%,-50%) scale(.6)' },
-    { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' }
-  ], { duration: 1500, delay: RING + 320, fill: 'both', easing: 'cubic-bezier(.3,0,.25,1)' });
+  scan.animate([
+    { transform: 'translate(' + (wRight + 6) + 'px,-50%)', opacity: 0 },
+    { opacity: 1, offset: .1 },
+    { opacity: 1, offset: .9 },
+    { transform: 'translate(' + (wLeft - 6) + 'px,-50%)', opacity: 0 }
+  ], { duration: SCAN_DUR, delay: T_SCAN, fill: 'forwards', easing: 'cubic-bezier(.42,0,.34,1)' });
 
-  // ③ 环成形后，四个字一起绕着圆心转一整圈（字始终保持正向，转得很慢）
-  letters.forEach(function (el, i) {
-    el.animate([
-      { transform: ringT(ANG[i]) },
-      { transform: ringT(ANG[i] + 360) }
-    ], { duration: ORBIT_DUR, delay: ORBIT, fill: 'forwards', easing: 'cubic-bezier(.42,0,.32,1)' });
-  });
+  word.animate([
+    { clipPath: 'inset(0 0% 0 0)' },
+    { clipPath: 'inset(0 100% 0 0)' }
+  ], { duration: SCAN_DUR, delay: T_SCAN + 40, fill: 'forwards', easing: 'cubic-bezier(.42,0,.34,1)' });
 
-  // 公转时每个字带一点呼吸微光
-  glyphs.forEach(function (el) {
-    el.animate([
-      { filter: 'drop-shadow(0 0 0 rgba(139,92,246,0))' },
-      { filter: 'drop-shadow(0 0 11px rgba(139,92,246,.4))', offset: .5 },
-      { filter: 'drop-shadow(0 0 0 rgba(139,92,246,0))' }
-    ], { duration: 2500, iterations: 2, delay: ORBIT, fill: 'forwards', easing: 'ease-in-out' });
-  });
-
-  // 圆环线跟着一起呼吸
-  ringline.animate([
-    { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' },
-    { opacity: 1,   transform: 'translate(-50%,-50%) scale(1.03)', offset: .5 },
-    { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' }
-  ], { duration: 2000, iterations: 2, delay: ORBIT, fill: 'forwards', easing: 'ease-in-out' });
-
-  // ④ 环收拢：沿圆周往中心滑，边转边缩，最后化成一团
-  letters.forEach(function (el, i) {
-    var a = ANG[i] + 110;
-    el.animate([
-      { transform: ringT(ANG[i]), opacity: 1, offset: 0 },
-      { transform: 'translate(-50%,-50%) rotate(' + a + 'deg) translateX(' + Math.round(R * .3) +
-        'px) rotate(' + (-a) + 'deg) scale(.6)', opacity: .95, offset: .58 },
-      { transform: 'translate(-50%,-50%) rotate(' + (a + 30) + 'deg) translateX(0px) rotate(' +
-        (-(a + 30)) + 'deg) scale(.05)', opacity: 0, offset: 1 }
-    ], { duration: MERGE_DUR, delay: MERGE + i * MERGE_GAP, fill: 'forwards', easing: 'cubic-bezier(.46,0,.3,1)' });
-  });
-
-  ringline.animate([
-    { opacity: .95, transform: 'translate(-50%,-50%) scale(1)' },
-    { opacity: 0,   transform: 'translate(-50%,-50%) scale(.16)' }
-  ], { duration: 1150, delay: MERGE + 140, fill: 'forwards', easing: 'ease-in' });
-  halo.animate([
-    { opacity: .8, transform: 'scale(1.06)' },
-    { opacity: 0,  transform: 'scale(.5)' }
-  ], { duration: POP_DUR, delay: POP - 170, fill: 'forwards', easing: 'ease-in' });
-
-  // ⑤ 渐变球弹出 → 放大铺满
-  ball.animate([
-    { transform: 'translate(-50%,-50%) rotate(0deg) scale(.14)',   opacity: 0,  offset: 0 },
-    { transform: 'translate(-50%,-50%) rotate(30deg) scale(1.12)', opacity: 1,  offset: .24 },
-    { transform: 'translate(-50%,-50%) rotate(58deg) scale(1)',    opacity: 1,  offset: .42 },
-    { transform: 'translate(-50%,-50%) rotate(148deg) scale(14)',  opacity: .97, offset: .86 },
-    { transform: 'translate(-50%,-50%) rotate(192deg) scale(24)',  opacity: .9, offset: 1 }
-  ], { duration: POP_DUR + GROW_DUR, delay: POP, fill: 'both', easing: 'cubic-bezier(.42,0,.32,1)' });
-
-  // ⑥ 球铺满时撤遮罩，主页带着轻微模糊浮出来
+  // ⑦ 揭开遮罩，主页带一点模糊浮上来
   timers.push(setTimeout(function () {
     html.classList.remove('intro-run');
     html.classList.add('intro-out');
-    box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_DUR, fill: 'both', easing: 'ease-in-out' });
-  }, REVEAL));
+    box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OUT_DUR, fill: 'both', easing: 'ease-in-out' });
+  }, T_OUT));
   timers.push(setTimeout(end, END));
-  timers.push(setTimeout(end, END + 1000));
+  timers.push(setTimeout(end, END + 900));
 
   box.addEventListener('click', end);
   box.addEventListener('touchstart', end, { passive: true });
