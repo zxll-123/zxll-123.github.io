@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理后台 · zxll</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#06070b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090b11'/%3E%3Cpath d='M22 20 10 32l12 12M42 20l12 12-12 12' stroke='%2322d3ee' stroke-width='5' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#06070b; --panel:#0b0e15; --line:rgba(255,255,255,.09);
+    --txt:#e9ebf1; --muted:#8d95a8; --dim:#5d6577;
+    --cyan:#22d3ee; --violet:#8b5cf6; --pink:#f472b6;
+    --grad:linear-gradient(100deg,#22d3ee 0%,#8b5cf6 55%,#f472b6 100%);
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%}
+  body{
+    background:
+      radial-gradient(900px 500px at 12% -8%,rgba(34,211,238,.10),transparent 60%),
+      radial-gradient(800px 480px at 92% 8%,rgba(139,92,246,.12),transparent 62%),
+      var(--bg);
+    color:var(--txt); font-family:var(--sans); -webkit-font-smoothing:antialiased;
+    display:flex; align-items:center; justify-content:center; padding:28px 18px;
+  }
+  .wrap{width:100%; max-width:560px}
+  .brand{display:flex; align-items:center; gap:10px; margin-bottom:22px; font-family:var(--mono);
+         font-size:13px; letter-spacing:2px; color:var(--dim)}
+  .brand b{color:var(--txt); font-weight:600}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
+  .card{
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+    border:1px solid var(--line); border-radius:16px; padding:28px 26px;
+    box-shadow:0 24px 60px rgba(0,0,0,.55);
+  }
+  h1{font-size:20px; margin:0 0 6px; letter-spacing:.5px; font-weight:600}
+  .sub{font-size:13px; color:var(--muted); margin:0 0 22px; line-height:1.7}
+  label{display:block; font-size:12px; color:var(--dim); letter-spacing:1.5px;
+        font-family:var(--mono); margin:0 0 7px; text-transform:uppercase}
+  input{
+    width:100%; padding:12px 14px; border-radius:10px; font-size:15px; font-family:var(--mono);
+    background:#070910; color:var(--txt); border:1px solid var(--line); outline:none;
+    transition:border-color .18s, box-shadow .18s;
+  }
+  input:focus{border-color:rgba(34,211,238,.55); box-shadow:0 0 0 3px rgba(34,211,238,.10)}
+  .field{margin-bottom:16px}
+  button{
+    font-family:inherit; font-size:14px; letter-spacing:1px; cursor:pointer; border:0;
+    border-radius:10px; padding:12px 20px; color:#05070c; background:var(--grad);
+    font-weight:600; transition:transform .15s, filter .15s;
+  }
+  button:hover{filter:brightness(1.07)} button:active{transform:translateY(1px)}
+  button.ghost{background:transparent; color:var(--muted); border:1px solid var(--line); font-weight:500}
+  .row{display:flex; gap:10px; align-items:center; margin-top:20px; flex-wrap:wrap}
+  .err{color:#ff8a8a; font-size:13px; margin-top:12px; min-height:18px; font-family:var(--mono)}
+  .hint{margin-top:20px; font-size:12px; color:var(--dim); line-height:1.8; font-family:var(--mono)}
+  /* 面板 */
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:4px 0 6px}
+  .stat{border:1px solid var(--line); border-radius:12px; padding:16px 16px 14px; background:#070910}
+  .stat .k{font-size:11px; color:var(--dim); letter-spacing:2px; font-family:var(--mono); text-transform:uppercase}
+  .stat .v{font-size:30px; font-family:var(--mono); font-weight:600; margin-top:8px; letter-spacing:-.5px}
+  .stat .v.na{color:var(--dim); font-size:22px}
+  .stat.a .v{color:var(--cyan)} .stat.b .v{color:var(--violet)}
+  .stat.c .v{color:var(--pink)} .stat.d .v{color:#7ee0a0}
+  .sec{font-size:12px; color:var(--dim); font-family:var(--mono); letter-spacing:2px; margin:22px 0 10px}
+  a.link{color:var(--cyan); text-decoration:none; font-size:13px; font-family:var(--mono); border-bottom:1px dashed rgba(34,211,238,.35)}
+  .hide{display:none !important}
+  .meta{font-size:11.5px; color:var(--dim); font-family:var(--mono); margin-top:14px; line-height:1.8}
+  @media (max-width:520px){ .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:25px} .card{padding:22px 18px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot"></span><b>zxll</b> / admin</div>
+
+  <!-- 登录 -->
+  <section class="card" id="loginCard">
+    <h1>管理后台登录</h1>
+    <p class="sub">输入用户名和密码后进入后台。</p>
+    <form id="loginForm" autocomplete="off">
+      <div class="field">
+        <label for="u">用户名</label>
+        <input id="u" type="text" inputmode="text" autocomplete="username" spellcheck="false" placeholder="username">
+      </div>
+      <div class="field">
+        <label for="p">密码</label>
+        <input id="p" type="password" autocomplete="current-password" placeholder="password">
+      </div>
+      <div class="row">
+        <button type="submit">登录</button>
+        <button type="button" class="ghost" id="toHome">回首页</button>
+      </div>
+      <div class="err" id="err"></div>
+    </form>
+    <div class="hint">本页仅用于查看站点访问量。数据来自第三方计数服务，只统计页面访问次数，不含访客身份信息。</div>
+  </section>
+
+  <!-- 面板 -->
+  <section class="card hide" id="panel">
+    <h1>站点概览</h1>
+    <p class="sub">访问计数，PV = 页面浏览次数，UV = 独立浏览器数（约值）。</p>
+
+    <div class="sec">首页 /</div>
+    <div class="stats">
+      <div class="stat a"><div class="k">PV</div><div class="v" id="homePv">—</div></div>
+      <div class="stat b"><div class="k">UV</div><div class="v" id="homeUv">—</div></div>
+    </div>
+
+    <div class="sec">抽奖页 /choujiang/</div>
+    <div class="stats">
+      <div class="stat c"><div class="k">PV</div><div class="v" id="lotPv">—</div></div>
+      <div class="stat d"><div class="k">UV</div><div class="v" id="lotUv">—</div></div>
+    </div>
+
+    <div class="row">
+      <button type="button" id="refresh">刷新数据</button>
+      <button type="button" class="ghost" id="logout">退出登录</button>
+    </div>
+    <div class="meta" id="meta">—</div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var NS  = 'zxll-123-gh-io';
+  var API = 'https://abacus.jasoncameron.dev/get/' + NS + '/';
+  // SHA-256("zxll:zxll666")
+  var HASH = '16d64d67ec0776a19ed525456bc5f36c535472266e916d01e229e699f0a6c2e8';
+  var KEY  = 'zxll_admin_until';
+  var TTL  = 12 * 60 * 60 * 1000;   // 12 小时免登录
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function hex(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return ('0' + b.toString(16)).slice(-2);
+    }).join('');
+  }
+  function sha256(str) {
+    var data = new TextEncoder().encode(str);
+    if (window.crypto && crypto.subtle) return crypto.subtle.digest('SHA-256', data).then(hex);
+    return Promise.resolve('');   // 无 crypto.subtle 时直接失败，不做明文兜底
+  }
+
+  function logged() {
+    try {
+      var t = parseInt(localStorage.getItem(KEY) || '0', 10);
+      return t > Date.now();
+    } catch (e) { return false; }
+  }
+
+  function show(panel) {
+    $('loginCard').classList.toggle('hide', panel);
+    $('panel').classList.toggle('hide', !panel);
+    if (panel) load();
+  }
+
+  function num(v) { return (v === null) ? '—' : v; }
+
+  function getVal(key) {
+    return fetch(API + key, { cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 404) return 0;
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      })
+      .then(function (j) { return (j && typeof j.value === 'number') ? j.value : 0; })
+      .catch(function () { return null; });
+  }
+
+  function load() {
+    var cells = [['homePv', 'home-pv'], ['homeUv', 'home-uv'], ['lotPv', 'choujiang-pv'], ['lotUv', 'choujiang-uv']];
+    cells.forEach(function (c) { $(c[0]).textContent = '…'; });
+    Promise.all(cells.map(function (c) { return getVal(c[1]); }))
+      .then(function (vals) {
+        vals.forEach(function (v, i) {
+          var el = $(cells[i][0]);
+          el.textContent = num(v);
+          el.classList.toggle('na', v === null);
+        });
+        var bad = vals.some(function (v) { return v === null; });
+        $('meta').textContent = '更新于 ' + new Date().toLocaleString('zh-CN') +
+          (bad ? ' · 部分数据取不到（统计服务可能被网络拦截）' : '');
+      });
+  }
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var u = $('u').value.trim(), p = $('p').value;
+    $('err').textContent = '';
+    if (!u || !p) { $('err').textContent = '用户名和密码都要填'; return; }
+    sha256(u + ':' + p).then(function (h) {
+      if (h && h === HASH) {
+        try { localStorage.setItem(KEY, String(Date.now() + TTL)); } catch (err) {}
+        $('p').value = '';
+        show(true);
+      } else {
+        $('err').textContent = '用户名或密码错误';
+      }
+    });
+  });
+
+  $('refresh').addEventListener('click', load);
+  $('logout').addEventListener('click', function () {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    show(false);
+    $('err').textContent = '已退出';
+  });
+  $('toHome').addEventListener('click', function () { location.href = '/'; });
+
+  show(logged());
+})();
+</script>
+</body>
+</html>
