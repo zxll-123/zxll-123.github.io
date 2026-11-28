@@ -31,7 +31,7 @@
 
 | 现在写的 | 改成 |
 | --- | --- |
-| 陈以澜 / `chen-yilan` / Yilan Chen | 你的真实姓名、英文名 |
+| zxll（已按你的要求改好） | 想显示真实姓名就替换这几处 |
 | `hello@yilan.dev`（3 处） | 你的邮箱 |
 | 中国 · 杭州 / 7 年经验 | 你的城市与年限 |
 | Nebula / FlowPilot / Inkdown / QueryLens | 你自己的项目 |
