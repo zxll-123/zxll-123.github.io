@@ -202,14 +202,24 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
   text-shadow:0 0 12px rgba(34,211,238,.35)}
 #intro .pct b{font-weight:600;color:#eaf3ff}
 
-/* —— 渐变字 —— */
-#intro .word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+/* —— 渐变字（外层 wordwrap 当裁切窗口：高 2px 起步，纵向长开露出整字） —— */
+#intro .wordwrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;height:2px;width:max-content;
+  overflow:hidden;will-change:height}
+#intro .word{position:relative;
   display:flex;align-items:center;justify-content:center;opacity:0;
   font-family:var(--mono);font-weight:700;line-height:1.06;letter-spacing:-.005em;
   font-size:clamp(58px,11.6vw,120px);
   background:linear-gradient(100deg,#22d3ee 0%,#8b5cf6 55%,#f472b6 100%);
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 22px rgba(139,92,246,.35))}
+
+/* —— 进度条裂成四道光束，各自飞到四个字母的位置 —— */
+#intro .beams{position:absolute;inset:0;pointer-events:none}
+#intro .beams i{position:absolute;left:0;top:0;height:2px;border-radius:99px;opacity:0;
+  transform-origin:50% 50%;will-change:transform,width,opacity;
+  background:linear-gradient(90deg,rgba(34,211,238,0),#7ff0ff 16%,#ffffff 50%,#c9b6ff 84%,rgba(244,114,182,0));
+  box-shadow:0 0 10px rgba(150,232,255,.95),0 0 24px rgba(139,92,246,.85),0 0 48px rgba(34,211,238,.45)}
 
 /* —— 漏电火花用的画布 —— */
 #intro .fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -491,7 +501,8 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     </div>
     <div class="pct">LOADING <b>0%</b></div>
   </div>
-  <div class="word"><span>z</span><span>x</span><span>l</span><span>l</span></div>
+  <div class="beams"></div>
+  <div class="wordwrap"><div class="word"><span>z</span><span>x</span><span>l</span><span>l</span></div></div>
   <div class="scan"></div>
 </div>
 <a class="skip" href="#main">跳到主要内容</a>
@@ -864,11 +875,13 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   var T_HUD   = 0,    HUD_DUR  = 480;     // 加载区浮出
   var T_FILL  = 280,  FILL_DUR = 2900;    // 进度条走走停停
   var T_FLASH = 3210;                     // 满格闪一下
-  var T_WORD  = 3380, WORD_DUR = 660;     // 收成字宽，zxll 浮出
-  var T_BLINK = 4050, BLINK_DUR = 2450;   // 灯管式断续闪（末段常亮）
-  var T_SCAN  = 7060, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
-  var T_OUT   = 9110, OUT_DUR   = 640;    // 揭开主页
-  var END     = 9900;
+  var T_SPLIT = 3420, SPLIT_STEP = 80;    // 进度条裂成四道光束，逐道飞向四个字母
+  var SPLIT_DUR = 620;
+  var T_WORD  = 4180, WORD_DUR = 1150;    // 光束落位，裁切窗口从一条细线长成整字
+  var T_BLINK = 5560, BLINK_DUR = 2500;   // 灯管式断续闪（末段常亮）
+  var T_SCAN  = 8260, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
+  var T_OUT   = 10360, OUT_DUR  = 660;    // 揭开主页
+  var END     = 11250;
 
   // ① 加载区浮出
   hud.animate([
@@ -908,32 +921,99 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { filter: 'brightness(1) saturate(1)' }
   ], { duration: 360, delay: T_FLASH, fill: 'forwards', easing: 'ease-out' });
 
-  // ④ 加载区收成和字一样宽再淡掉，zxll 就着这条光浮出来
+  // ④ 进度条收薄 → 裂成四道光束，各自飞到对应字母的位置，落成一横条“灯丝”
   var wWord = word.getBoundingClientRect().width || 260;
-  var wBar  = wrap.getBoundingClientRect().width || 320;
-  wrap.animate([
-    { width: wBar + 'px' },
-    { width: wWord + 'px', easing: 'cubic-bezier(.35,0,.3,1)' }
-  ], { duration: 460, delay: T_WORD - 80, fill: 'forwards' });
-  hud.animate([
-    { opacity: 1 },
-    { opacity: 0 }
-  ], { duration: 300, delay: T_WORD + 130, fill: 'forwards', easing: 'ease-in' });
 
-  // 进度条那条亮线先压薄，再“撑开”成字：字被裁成一条细带，纵向长开
   bar.animate([
     { height: '6px', filter: 'brightness(1)' },
-    { height: '3px', filter: 'brightness(2.4)', offset: .5 },
-    { height: '2px', filter: 'brightness(1.6)' }
-  ], { duration: 300, delay: T_WORD - 120, fill: 'forwards', easing: 'ease-out' });
+    { height: '3px', filter: 'brightness(2.6)', offset: .45 },
+    { height: '2px', filter: 'brightness(1.4)' }
+  ], { duration: 320, delay: T_SPLIT - 160, fill: 'forwards', easing: 'ease-out' });
 
+  // 加载区（括号 / 百分比 / 条底）在光束飞走后收掉
+  hud.animate([
+    { opacity: 1, filter: 'blur(0)' },
+    { opacity: 0, filter: 'blur(4px)' }
+  ], { duration: 340, delay: T_SPLIT + 150, fill: 'forwards', easing: 'ease-in' });
+
+  var beamBox = box.querySelector('.beams');
+  var spans = [].slice.call(word.querySelectorAll('span'));
+  var beams = [];
+  spans.forEach(function (sp, i) {
+    var el = document.createElement('i');
+    beamBox.appendChild(el);
+    beams.push({ el: el, sp: sp });
+  });
+
+  // 先把条的真实位置量出来，四道光束初始就拼成那条满格线
+  var barR = bar.getBoundingClientRect();
+  var segW = barR.width / beams.length;
+  beams.forEach(function (b, i) {
+    var tgt = b.sp.getBoundingClientRect();
+    // 起点：满格线上均分的第 i 段
+    var x0 = barR.left + i * segW, y0 = barR.top + barR.height / 2;
+    // 终点：该字母的横向范围、竖向正中
+    var x1 = tgt.left + tgt.width * .06, w1 = tgt.width * .88;
+    var y1 = tgt.top + tgt.height / 2;
+
+    b.el.style.width = segW - 3 + 'px';
+    b.el.style.transform = 'translate(' + x0 + 'px,' + (y0 - 1) + 'px)';
+
+    // 三段：先点亮成线、再飞过去、到位后收缩成灯丝并闪一下
+    b.el.animate([
+      { opacity: 0, width: (segW - 3) + 'px', transform: 'translate(' + x0 + 'px,' + (y0 - 1) + 'px)', filter: 'brightness(1)' },
+      { opacity: 1, width: (segW - 3) + 'px', transform: 'translate(' + x0 + 'px,' + (y0 - 1) + 'px)', filter: 'brightness(2.2)', offset: .18 },
+      { opacity: 1, width: Math.max(w1 * .42, 26) + 'px', transform: 'translate(' + (x0 + segW * .3) + 'px,' + (y1 - 1) + 'px)', filter: 'brightness(1.9)', offset: .78 },
+      { opacity: 1, width: w1 + 'px', transform: 'translate(' + x1 + 'px,' + (y1 - 1) + 'px)', filter: 'brightness(3)' }
+    ], {
+      duration: SPLIT_DUR, delay: T_SPLIT + i * SPLIT_STEP, fill: 'forwards',
+      easing: 'cubic-bezier(.3,.72,.24,1)'
+    });
+
+    // 落位后那道“灯丝”再轻轻呼吸一下，然后被字吸掉
+    b.el.animate([
+      { opacity: 1, filter: 'brightness(3) saturate(1.2)' },
+      { opacity: 1, filter: 'brightness(1.6) saturate(1)', offset: .55 },
+      { opacity: 0, filter: 'brightness(1) saturate(1)' }
+    ], { duration: 460, delay: T_WORD - 40 + i * 30, fill: 'forwards', easing: 'ease-out' });
+  });
+
+  // ⑤ 裁切窗口从 2px 长到整字高：字从中间那条亮线里上下同时“长”出来
+  var ww = box.querySelector('.wordwrap');
+  var H  = Math.round(word.getBoundingClientRect().height) || 120;
+  ww.animate([
+    { height: '2px' },
+    { height: Math.round(H * .022) + 'px', offset: .12 },
+    { height: Math.round(H * .07)  + 'px', offset: .24 },
+    { height: Math.round(H * .2)   + 'px', offset: .42 },
+    { height: Math.round(H * .45)  + 'px', offset: .6 },
+    { height: Math.round(H * .72)  + 'px', offset: .76 },
+    { height: Math.round(H * .93)  + 'px', offset: .88 },
+    { height: Math.round(H * 1.02) + 'px', offset: .95 },   // 轻微过冲，落到位时“咔”一下
+    { height: H + 'px' }
+  ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'linear' });
+
+  // 同时亮度从“过曝的灯丝”回落到正常，模糊由 4px 化到 0
   word.animate([
-    { opacity: 0, filter: 'blur(6px) brightness(2.4)', clipPath: 'inset(27% 0% 27% 0%)' },
-    { opacity: 1, filter: 'blur(1.2px) brightness(1.5)', clipPath: 'inset(11% 0% 11% 0%)', offset: .38 },
-    { opacity: 1, filter: 'blur(0) brightness(1)', clipPath: 'inset(0% 0% 0% 0%)' }
-  ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'cubic-bezier(.2,.78,.22,1)' });
+    { opacity: 0,  filter: 'blur(5px) brightness(3.2)' },
+    { opacity: .7, filter: 'blur(4px) brightness(2.9)', offset: .1 },
+    { opacity: 1,  filter: 'blur(2.6px) brightness(2.2)', offset: .34 },
+    { opacity: 1,  filter: 'blur(1.4px) brightness(1.62)', offset: .6 },
+    { opacity: 1,  filter: 'blur(.5px) brightness(1.24)', offset: .82 },
+    { opacity: 1,  filter: 'blur(0) brightness(1.04)', offset: .95 },
+    { opacity: 1,  filter: 'blur(0) brightness(1)' }
+  ], { duration: WORD_DUR, delay: T_WORD, fill: 'forwards', easing: 'linear' });
 
-  // ⑤ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
+  // 长满之后放开裁切，让字的辉光透出来（同时给一下轻微的“通电”脉冲）
+  timers.push(setTimeout(function () {
+    ww.style.overflow = 'visible';
+    word.animate([
+      { filter: 'drop-shadow(0 0 22px rgba(139,92,246,.35)) brightness(1.35)' },
+      { filter: 'drop-shadow(0 0 34px rgba(139,92,246,.5)) brightness(1)' }
+    ], { duration: 420, fill: 'forwards', easing: 'ease-out' });
+  }, T_WORD + WORD_DUR + 20));
+
+  // ⑥ 灯管坏了：整块字一起抽——先连抽几下、停一停、再抽几下，末尾狠狠灭一次，然后彻底常亮
   //    （必须在整块 .word 上做透明度：渐变字靠背景裁字，拆到子元素上会整块不显示）
   var frames = [{ opacity: 1, offset: 0 }];
   var dips = [];                                   // 每次暗下去的归一化时刻，用来对准漏电爆点
@@ -962,7 +1042,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   word.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
-  // ⑤-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
+  // ⑥-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
   var cv = document.createElement('canvas');
   cv.className = 'fx';
   box.appendChild(cv);
@@ -982,16 +1062,20 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   function emit(rect, left, frac, boom) {
     var dir = left ? -1 : 1;
-    var quick = Math.random() < .14;                 // 偶尔一颗特别短命，只在边上闪一下
+    var quick = Math.random() < .16;                 // 偶尔一颗特别短命，只在边上闪一下
     parts.push({
-      x: (left ? rect.left - 1 - Math.random() * 7 : rect.right + 1 + Math.random() * 7),
-      y: rect.top + rect.height * (.04 + frac * .86),
-      vx: dir * (.07 + Math.random() * .24),         // 先横向甩出去，像被电场弹开
-      vy: quick ? .08 : .02 + Math.random() * .26,   // 先平飞一小段，再被重力拽下去
-      s: .85 + Math.random() * 1.15,
-      t: 0, life: quick ? 120 + Math.random() * 80 : 420 + Math.random() * 620,
+      x: (left ? rect.left - 1 - Math.random() * 9 : rect.right + 1 + Math.random() * 9),
+      y: rect.top + rect.height * (.03 + frac * .9),
+      vx: dir * (.05 + Math.random() * Math.random() * .34),   // 快慢差得很开，才不齐
+      vy: quick ? .05 + Math.random() * .12 : -.02 + Math.random() * .3,
+      s: .8 + Math.random() * Math.random() * 1.9,
+      t: -(Math.random() * Math.random() * 120),     // 随机迟到，不是同时冒出来
+      life: quick ? 100 + Math.random() * 110 : 380 + Math.random() * 720,
       fl: 1,
-      boom: boom && !quick ? 70 + Math.random() * 190 : 0,   // 飞到半空炸开
+      wob: Math.random() * 1.6,                      // 横向抖动幅度，像被电场拉歪
+      ph: Math.random() * 6.28,
+      dir: dir,
+      boom: boom && !quick ? 60 + Math.random() * 240 : 0,
       boomed: false
     });
   }
@@ -1001,13 +1085,16 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     var n = 5 + Math.floor(Math.random() * 4);
     for (var i = 0; i < n; i++) {
       var ang = Math.PI * 2 * (i / n) + Math.random() * .8;
+      // 炸开的碎火星只许朝外散，别往字里钻
+      if (p.dir && Math.cos(ang) * p.dir < -.35) ang = Math.PI - ang;
       var sp = .13 + Math.random() * .3;
       parts.push({
         x: p.x, y: p.y,
         vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - .05,
-        s: .5 + Math.random() * .55,
-        t: 0, life: 110 + Math.random() * 190,
-        fl: 1, boom: 0, boomed: true
+        s: .4 + Math.random() * Math.random() * .9,
+        t: 0, life: 90 + Math.random() * 210,
+        fl: 1, wob: Math.random() * .5, ph: Math.random() * 6.28,
+        boom: 0, boomed: true
       });
     }
   }
@@ -1023,10 +1110,12 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       p.t += dt;
       if (p.t > p.life) { parts.splice(i, 1); continue; }
 
+      if (p.t < 0) continue;                     // 迟到的还没亮
       if (p.boom && !p.boomed && p.t >= p.boom) { p.boomed = true; crackle(p); }
       p.vy += .0009 * dt;                        // 重力，越落越快
       p.vx *= .992;
-      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.x += (p.vx + Math.sin((p.t + p.ph * 240) / 95) * p.wob) * dt;
+      p.y += p.vy * dt;
 
       var k = p.t / p.life;
       var a = k < .08 ? k / .08 : (k > .62 ? (1 - k) / .38 : 1);
@@ -1036,7 +1125,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       if (a <= 0) continue;
 
       var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-      var tail = Math.min(sp * 34, 86);              // 速度越快，拖尾越长
+      var tail = Math.min(sp * 46, 116);              // 速度越快，拖尾越长
 
       // 拖尾：细、越往尾部越淡
       if (tail > 1.5) {
@@ -1047,13 +1136,13 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
         lg.addColorStop(.55, 'rgba(160,225,255,' + (a * .16).toFixed(3) + ')');
         lg.addColorStop(1, 'rgba(240,253,255,' + (a * .8).toFixed(3) + ')');
         ctx.strokeStyle = lg;
-        ctx.lineWidth = Math.max(.5, p.s * .45);
+        ctx.lineWidth = Math.max(.6, p.s * .5);
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(p.x, p.y); ctx.stroke();
       }
 
       // 淡光环
-      var hr = p.s * 2.7;
+      var hr = p.s * 3.4;
       var hg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, hr);
       hg.addColorStop(0, 'rgba(185,232,255,' + (a * .26).toFixed(3) + ')');
       hg.addColorStop(1, 'rgba(120,170,255,0)');
@@ -1062,7 +1151,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
       // 白热内核：很小、很亮
       ctx.fillStyle = 'rgba(255,255,255,' + a.toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(.72, p.s * .85), 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, p.s * .95), 0, 6.2832); ctx.fill();
     }
 
     ctx.globalCompositeOperation = 'source-over';
@@ -1075,12 +1164,19 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     if (sparkStop || done) return;
     var rect = word.getBoundingClientRect();
     if (!rect.width) return;
-    var n = Math.round((5 + Math.random() * 4) * strength);   // 一次 5~9 颗/边
-    for (var i = 0; i < n; i++) {
-      var frac = i / n + Math.random() * (.5 / n);            // 沿字数高度均匀铺开
-      emit(rect, true,  frac, Math.random() < .55);
-      emit(rect, false, frac, Math.random() < .55);
-    }
+    [true, false].forEach(function (left) {
+      if (Math.random() < .1) return;                         // 偶尔这一侧干脆不出
+      var clusters = 1 + (Math.random() < .58 ? 1 : 0);       // 一侧 1~2 小簇
+      var n = Math.round((5 + Math.random() * 6) * strength * (.7 + Math.random() * .9));
+      for (var c = 0; c < clusters; c++) {
+        var ctr = Math.random();                              // 簇心位置随机，不在格子上
+        var spread = .05 + Math.random() * .2;                // 簇的松散程度
+        for (var i = 0; i < n; i++) {
+          var frac = ctr + (Math.random() + Math.random() + Math.random() - 1.5) * spread;
+          emit(rect, left, Math.max(0, Math.min(1, frac)), Math.random() < .4 + Math.random() * .3);
+        }
+      }
+    });
     if (!raf) { last = 0; raf = requestAnimationFrame(step); }
   }
 
@@ -1088,7 +1184,8 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     var big = (i === dips.length - 1) ? 1.35 : 1;             // 最后那一灭最狠
     timers.push(setTimeout(function () { burst(big); }, T_BLINK + dd * BLINK_DUR));
     // 暗下去之后再补一小撮，像余电还在漏
-    timers.push(setTimeout(function () { burst(.45); }, T_BLINK + dd * BLINK_DUR + 150));
+    timers.push(setTimeout(function () { burst(.3 + Math.random() * .4); },
+      T_BLINK + dd * BLINK_DUR + 90 + Math.random() * 220));
   });
 
   // 开始擦字就不再加新火花，剩下那几颗在 0.25 秒里烧完
@@ -1098,7 +1195,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     parts.forEach(function (p) { p.life = Math.min(p.life, p.t + 250); });
   }, T_SCAN - 30));
 
-  // ⑥ 竖线自右向左扫：同一条时间曲线、同一段几何范围，线的边缘永远压在字的切口上
+  // ⑦ 竖线自右向左扫：同一条时间曲线、同一段几何范围，线的边缘永远压在字的切口上
   var r = word.getBoundingClientRect();
   var wW  = r.width  || 260;
   var wL  = r.width  ? r.left  : (window.innerWidth / 2 - wW / 2);
