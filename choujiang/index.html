@@ -4,15 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>元旦抽奖</title>
-<link rel="preload" as="image" href="bg.jpg">
 <meta name="theme-color" content="#6b0a06">
+<script>
+/* 大屏（电脑 / 希沃白板）走原画质，手机走压缩版；这段放在 head 里，首帧前就定好背景 */
+(function () {
+  var hq = window.innerWidth > 820;
+  document.documentElement.style.setProperty('--bg-img', 'url("' + (hq ? 'hd/bg.jpg' : 'bg.jpg') + '")');
+})();
+</script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html { min-height:100%; background:#6b0a06; }
+  html { min-height:100%; background:#6b0a06; --bg-img:none; }
   /* 背景固定铺满整屏，和内容高度解耦，手机/桌面都不会露边 */
   body::before {
     content:""; position:fixed; inset:0; z-index:-1;
-    background:#6b0a06 url("bg.jpg") center center / cover no-repeat;
+    background-color:#6b0a06;
+    background-image:var(--bg-img);
+    background-position:center center;
+    background-size:cover;
+    background-repeat:no-repeat;
   }
   body {
     min-height:100vh; overflow:hidden;
@@ -77,7 +87,7 @@
     <div class="sheet" id="sheet"></div>
     <div class="page1">
       <div class="mvbox">
-        <video id="mv" controls playsinline poster="poster-mv.jpg" preload="metadata" data-src="mv.mp4" data-src-mobile="mv-480.mp4"></video>
+        <video id="mv" controls playsinline poster="poster-mv.jpg" preload="metadata" data-src="mv-hd.mp4" data-src-mobile="mv-480.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 1 页的文字写在这里 -->
@@ -86,7 +96,7 @@
     <div class="page10">
       <div class="vid">
         <video id="player" controls playsinline poster="poster-v10.jpg"
-               preload="metadata" data-src="video10.mp4"></video>
+               preload="metadata" data-src="video10-hd.mp4" data-src-mobile="video10.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 10 页的文字写在这里 -->
@@ -96,7 +106,8 @@
   </div>
 <script>
   var TOTAL = 10;           
-  var IMG   = "packet.png";    
+  var HQ    = window.innerWidth > 820;   // 电脑 / 希沃白板：原画质
+  var IMG   = HQ ? "hd/packet.png" : "packet.png";
   var gone  = [];           
   var box    = document.getElementById('packets');
   var sheet  = document.getElementById('sheet');
@@ -115,7 +126,7 @@
     box.appendChild(b);
   }
   // 移动端优先用 480p 版本，省一半以上流量
-  var isPhone = window.matchMedia('(max-width: 820px)').matches;
+  var isPhone = !HQ;
   [['mv', mv], ['player', player]].forEach(function (pair) {
     var el = pair[1];
     var small = el.getAttribute('data-src-mobile');
@@ -130,9 +141,9 @@
     if (!isLast)  player.pause();           
     if (!isFirst) mv.pause();              
     if (isReward) {
-      sheet.style.backgroundImage = 'url("reward' + n + '.jpg")';
+      sheet.style.backgroundImage = 'url("' + (HQ ? "hd/reward" : "reward") + n + '.jpg")';
       var nxt = parseInt(n, 10) + 1;                 // 只预载下一页
-      if (nxt <= TOTAL) { new Image().src = "reward" + nxt + ".jpg"; }
+      if (nxt <= TOTAL) { new Image().src = (HQ ? "hd/reward" : "reward") + nxt + ".jpg"; }
       return;
     }
     // 回到抽奖页
