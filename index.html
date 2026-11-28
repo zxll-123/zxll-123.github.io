@@ -19,8 +19,7 @@
   "name": "zxll",
   "alternateName": "zxll-123",
   "jobTitle": "全栈工程师",
-  "url": "https://zxll-123.github.io",
-  "sameAs": ["https://github.com/zxll-123"]
+  "url": "https://zxll-123.github.io"
 }
 </script>
 <style>
@@ -109,7 +108,7 @@ h2{font-size:clamp(26px,3.2vw,40px);line-height:1.25;letter-spacing:-.02em;margi
   background:linear-gradient(145deg,rgba(34,211,238,.18),rgba(139,92,246,.18));
   border:1px solid rgba(139,92,246,.35);font-family:var(--mono);font-size:13px;color:#cfe9f5
 }
-.nav-links{display:flex;align-items:center;gap:4px}
+.nav-links{display:flex;align-items:center;gap:4px;margin-left:auto;margin-right:16px}
 .nav-links a{
   padding:8px 13px;border-radius:999px;font-size:13.5px;color:var(--muted);
   transition:color .2s,background .2s
@@ -430,15 +429,9 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       <span>zxll</span>
     </a>
     <nav class="nav-links" aria-label="主导航">
-      <a href="#about">关于</a>
-      <a href="#stack">技术栈</a>
-      <a href="#projects">项目</a>
-      <a href="#opensource">开源</a>
-      <a href="#writing">文章</a>
       <a href="#contact">联系</a>
     </nav>
     <div class="nav-cta">
-      <a class="btn btn-ghost btn-sm" href="https://github.com/zxll-123" target="_blank" rel="noopener">GitHub</a>
       <a class="btn btn-primary btn-sm" href="#contact">聊聊</a>
       <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="drawer">
         <span></span><span></span><span></span>
@@ -447,11 +440,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   </div>
 </header>
 <div class="drawer" id="drawer">
-  <a href="#about">关于</a>
-  <a href="#stack">技术栈</a>
-  <a href="#projects">项目</a>
-  <a href="#opensource">开源</a>
-  <a href="#writing">文章</a>
   <a href="#contact">联系</a>
 </div>
 
@@ -468,13 +456,9 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
           写代码十年，喜欢把复杂问题拆成干净的模块。日常在 <strong>TypeScript</strong> 与 <strong>Go</strong> 之间来回切换，最近在折腾 AI 与开发者工具的交叉地带 —— 把想象力变成能跑的东西。
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#projects">
-            查看项目
+          <a class="btn btn-primary" href="#contact">
+            联系我
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-          </a>
-          <a class="btn btn-ghost" href="https://github.com/zxll-123" target="_blank" rel="noopener">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C18.6 4.7 19.6 5 19.6 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
-            GitHub
           </a>
         </div>
         <ul class="hero-meta">
@@ -527,232 +511,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     </div>
   </section>
 
-  <!-- ===== 关于 ===== -->
-  <section id="about">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>01 / About</p>
-      <div class="about-grid">
-        <div class="about-text">
-          <h2 data-reveal>把工程当成手艺来打磨</h2>
-          <p data-reveal>我是 zxll，一名全栈工程师。从 2019 年写第一个生产环境项目开始，做过 SaaS 后台、实时协作编辑器、也写过跑在边缘节点上的网关。习惯在动手前先想清楚<em>数据怎么流、边界在哪</em>，再决定代码怎么写。</p>
-          <p data-reveal>工作之外，我把大部分时间放在开源上：维护几个中小型项目，也长期给别人的仓库提 PR、改文档、修边角 bug。相信好的工具能放大一个人的能力，所以喜欢做「让开发者少点几下鼠标」的东西。</p>
-          <p data-reveal>如果你在做有意思的产品，或者需要一个能独立把系统从 0 推到上线的人，欢迎随时找我聊聊。</p>
-        </div>
-        <aside class="facts" data-reveal>
-          <dl>
-            <div class="row"><dt>role</dt><dd>全栈工程师</dd></div>
-            <div class="row"><dt>focus</dt><dd>AI × 开发者工具</dd></div>
-            <div class="row"><dt>stack</dt><dd>TypeScript / Go</dd></div>
-            <div class="row"><dt>base</dt><dd>杭州 · 远程优先</dd></div>
-            <div class="row"><dt>status</dt><dd>可接新项目</dd></div>
-            <div class="row"><dt>coffee</dt><dd>手冲 · 浅烘</dd></div>
-          </dl>
-        </aside>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 技术栈 ===== -->
-  <section id="stack">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>02 / Stack</p>
-      <h2 data-reveal>每天在用的工具</h2>
-      <p class="sec-sub" data-reveal>不求全会，只求在关键路径上足够深。加粗的是最顺手的那几件。</p>
-      <div class="stack-grid">
-        <div class="stack-col" data-reveal>
-          <h3><b>01</b> 语言</h3>
-          <div class="tags">
-            <span class="tag hot">TypeScript</span><span class="tag hot">Go</span><span class="tag">Python</span><span class="tag">Rust</span><span class="tag">SQL</span><span class="tag">Bash</span>
-          </div>
-        </div>
-        <div class="stack-col" data-reveal>
-          <h3><b>02</b> 前端</h3>
-          <div class="tags">
-            <span class="tag hot">React</span><span class="tag hot">Next.js</span><span class="tag">Vue 3</span><span class="tag">Tailwind</span><span class="tag">Vite</span><span class="tag">Three.js</span>
-          </div>
-        </div>
-        <div class="stack-col" data-reveal>
-          <h3><b>03</b> 后端</h3>
-          <div class="tags">
-            <span class="tag hot">Node.js</span><span class="tag hot">Go Fiber</span><span class="tag">PostgreSQL</span><span class="tag">Redis</span><span class="tag">gRPC</span><span class="tag">Prisma</span>
-          </div>
-        </div>
-        <div class="stack-col" data-reveal>
-          <h3><b>04</b> 工程化</h3>
-          <div class="tags">
-            <span class="tag hot">Docker</span><span class="tag">Kubernetes</span><span class="tag">GitHub Actions</span><span class="tag">Terraform</span><span class="tag">AWS</span><span class="tag">Grafana</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 项目 ===== -->
-  <section id="projects">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>03 / Projects</p>
-      <h2 data-reveal>做过的一些东西</h2>
-      <p class="sec-sub" data-reveal>从组件库到工作流引擎，都是自己从第一行代码写到上线、再写到有人用的项目。</p>
-      <div class="proj-grid">
-
-        <article class="proj t1" data-reveal>
-          <div class="proj-thumb"><div class="proj-glyph">Nebula</div></div>
-          <div class="proj-body">
-            <div class="proj-head">
-              <h3>Nebula UI</h3>
-              <span class="proj-stars">★ 3.2k</span>
-            </div>
-            <p>面向数据密集型应用的 React 组件库，内置虚拟滚动、可编辑表格与键盘导航，暗色主题开箱即用。</p>
-            <div class="proj-foot">
-              <div class="tags"><span class="tag">React</span><span class="tag">TypeScript</span></div>
-              <div class="proj-links">
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">文档 <span class="arrow">↗</span></a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="proj t2" data-reveal>
-          <div class="proj-thumb"><div class="proj-glyph">Flow</div></div>
-          <div class="proj-body">
-            <div class="proj-head">
-              <h3>FlowPilot</h3>
-              <span class="proj-stars">★ 1.8k</span>
-            </div>
-            <p>轻量工作流编排引擎，用 YAML 描述 DAG，支持重试、超时与可视化追踪，单二进制部署。</p>
-            <div class="proj-foot">
-              <div class="tags"><span class="tag">Go</span><span class="tag">SQLite</span></div>
-              <div class="proj-links">
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">演示 <span class="arrow">↗</span></a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="proj t3" data-reveal>
-          <div class="proj-thumb"><div class="proj-glyph">Ink</div></div>
-          <div class="proj-body">
-            <div class="proj-head">
-              <h3>Inkdown</h3>
-              <span class="proj-stars">★ 940</span>
-            </div>
-            <p>极简 Markdown 编辑器，本地优先、纯文本存储，实时预览与导出 PDF，启动不到 300ms。</p>
-            <div class="proj-foot">
-              <div class="tags"><span class="tag">Electron</span><span class="tag">Rust</span></div>
-              <div class="proj-links">
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">下载 <span class="arrow">↗</span></a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-        <article class="proj t4" data-reveal>
-          <div class="proj-thumb"><div class="proj-glyph">Lens</div></div>
-          <div class="proj-body">
-            <div class="proj-head">
-              <h3>QueryLens</h3>
-              <span class="proj-stars">★ 620</span>
-            </div>
-            <p>在浏览器里跑的 SQL 分析器，基于 WASM 的 DuckDB，拖入 CSV 就能查询并出图，数据不出本机。</p>
-            <div class="proj-foot">
-              <div class="tags"><span class="tag">WASM</span><span class="tag">Python</span></div>
-              <div class="proj-links">
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">代码 <span class="arrow">↗</span></a>
-                <a href="https://github.com/zxll-123" target="_blank" rel="noopener">试用 <span class="arrow">↗</span></a>
-              </div>
-            </div>
-          </div>
-        </article>
-
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 开源 ===== -->
-  <section id="opensource">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>04 / Open Source</p>
-      <h2 data-reveal>开源是我学习的方式</h2>
-      <p class="sec-sub" data-reveal>维护自己的项目，也读别人的代码。下面的数字会随提交慢慢变化。</p>
-
-      <div class="os-grid">
-        <div class="stat" data-reveal>
-          <div class="stat-num" data-count="6420">6,420</div>
-          <div class="stat-label">累计获得 Star</div>
-        </div>
-        <div class="stat" data-reveal>
-          <div class="stat-num" data-count="2864">2,864</div>
-          <div class="stat-label">过去一年提交</div>
-        </div>
-        <div class="stat" data-reveal>
-          <div class="stat-num" data-count="137">137</div>
-          <div class="stat-label">合并的 Pull Request</div>
-        </div>
-        <div class="stat" data-reveal>
-          <div class="stat-num" data-count="23">23</div>
-          <div class="stat-label">参与维护的仓库</div>
-        </div>
-      </div>
-
-      <div class="heat-card" data-reveal>
-        <div class="heat-top">
-          <h3>contribution graph · 最近一年</h3>
-          <div class="heat-legend">
-            <span>少</span>
-            <span class="cell"></span><span class="cell l1"></span><span class="cell l2"></span><span class="cell l3"></span><span class="cell l4"></span>
-            <span>多</span>
-          </div>
-        </div>
-        <div class="heat-scroll">
-          <div class="heatmap" id="heatmap"></div>
-        </div>
-        <p class="heat-foot" id="heat-foot">— 提交记录示意 · 悬停查看每日次数</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 文章 ===== -->
-  <section id="writing">
-    <div class="wrap">
-      <p class="eyebrow" data-reveal>05 / Writing</p>
-      <h2 data-reveal>写下来的思考</h2>
-      <p class="sec-sub" data-reveal>技术笔记与一些不那么技术的碎碎念，想到就写。</p>
-      <ul class="posts">
-        <li data-reveal>
-          <a href="#">
-            <time datetime="2026-11-12">2026.11.12</time>
-            <span class="p-title">为什么我把工作流引擎从 Node 重写成了 Go</span>
-            <span class="p-meta">8 min · 工程</span>
-          </a>
-        </li>
-        <li data-reveal>
-          <a href="#">
-            <time datetime="2026-10-04">2026.10.04</time>
-            <span class="p-title">把 LLM 接进开发者工具时，我踩过的五个坑</span>
-            <span class="p-meta">12 min · AI</span>
-          </a>
-        </li>
-        <li data-reveal>
-          <a href="#">
-            <time datetime="2026-08-21">2026.08.21</time>
-            <span class="p-title">类型系统不是装饰品：一次重构带来的思考</span>
-            <span class="p-meta">9 min · TypeScript</span>
-          </a>
-        </li>
-        <li data-reveal>
-          <a href="#">
-            <time datetime="2026-06-30">2026.06.30</time>
-            <span class="p-title">一个人维护开源项目的三年：收益、疲惫与取舍</span>
-            <span class="p-meta">15 min · 随笔</span>
-          </a>
-        </li>
-      </ul>
-    </div>
-  </section>
-
   <!-- ===== 联系 ===== -->
   <section class="contact" id="contact">
     <div class="wrap">
@@ -770,9 +528,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
         <span class="dot" style="width:6px;height:6px"></span>hello@yilan.dev
       </p>
       <div class="socials" data-reveal>
-        <a href="https://github.com/zxll-123" target="_blank" rel="noopener" aria-label="GitHub">
-          <svg viewBox="0 0 24 24"><path d="M12 .5C5.7.5.5 5.7.5 12c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.1.1 1.7 1.2 1.7 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C18.6 4.7 19.6 5 19.6 5c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .4.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.3.5 12 .5z"/></svg>
-        </a>
         <a href="https://x.com/" target="_blank" rel="noopener" aria-label="X">
           <svg viewBox="0 0 24 24"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.3l7.3-8.3L1 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L6.3 3.8H4.4L17.8 20z"/></svg>
         </a>
@@ -791,7 +546,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 <footer>
   <div class="wrap foot">
     <span>© <span id="year">2026</span> zxll · 保留所有权利</span>
-    <span>Built with vanilla HTML / CSS / JS <span class="dotsep">·</span> Hosted on GitHub Pages</span>
+    <span>Built with vanilla HTML / CSS / JS </span>
   </div>
 </footer>
 
