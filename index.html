@@ -1445,8 +1445,8 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   timers.push(setTimeout(end, END));
   timers.push(setTimeout(end, END + 900));
 
-  box.addEventListener('click', end);
-  box.addEventListener('touchstart', end, { passive: true });
+  // 注意：这里故意不绑 click / touchstart —— 入场动画期间点一下不能把它掐掉，
+  // 只有动画自己走完（或按 Esc / Enter）才结束。
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' || e.key === 'Enter') end();
   }, { once: true });
