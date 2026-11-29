@@ -139,11 +139,25 @@
   .dots i.on{width:20px;background:linear-gradient(90deg,#67e8f9,#a78bfa)}
 
   .back{
-    position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));z-index:30;
+    position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));z-index:70;
     font-family:var(--mono);font-size:12px;color:var(--dim);text-decoration:none;
     padding:6px 10px;border-radius:9px;border:1px solid transparent;transition:.2s;
   }
   .back:hover{color:#cfe6f2;border-color:var(--line);background:rgba(255,255,255,.04)}
+  .exit{
+    position:fixed;right:16px;top:max(14px,env(safe-area-inset-top));z-index:70;
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+    font-family:var(--mono);font-size:12px;letter-spacing:.04em;
+    color:#7f8ea6;background:transparent;
+    padding:6px 11px;border-radius:9px;border:1px solid transparent;
+    transition:color .2s,border-color .2s,background .2s,opacity .2s;
+  }
+  .exit svg{width:12px;height:12px}
+  .exit:hover{color:#f9a8b4;border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.08)}
+  .exit:active{transform:scale(.97)}
+  body.leaving .gate,body.leaving .viewer,body.leaving .word,body.leaving .back,body.leaving .exit{
+    opacity:0!important;transition:opacity .32s ease
+  }
   @media (max-width:560px){
     .frame{height:min(64vh,620px)}
     .word span{font-size:clamp(52px,17vw,96px)}
@@ -152,7 +166,14 @@
 </head>
 <body>
 
-<a class="back" href="/">← 返回</a>
+<a class="back" id="back" href="/">← 返回</a>
+<button class="exit" id="exit" type="button" aria-label="退出并返回首页">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M14.5 5.5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7.5a2 2 0 0 0 2-2v-1.5"/>
+    <path d="M17 8.5 20.5 12 17 15.5"/><path d="M20.5 12H9"/>
+  </svg>
+  退出
+</button>
 
 <!-- 密码门 -->
 <div class="gate" id="gate">
@@ -298,6 +319,25 @@
       return Array.prototype.map.call(new Uint8Array(d), function (b) {
         return ('00' + b.toString(16)).slice(-2);
       }).join('');
+    });
+  }
+
+  /* 退出：清掉本标签页的解锁状态，回首页（下次进来要重新输密码） */
+  var exitBtn = document.getElementById('exit');
+  if (exitBtn) {
+    exitBtn.addEventListener('click', function () {
+      try { sessionStorage.removeItem('avril_ok'); } catch (e) {}
+      document.body.classList.add('leaving');
+      setTimeout(function () { location.href = '/'; }, 300);
+    });
+  }
+
+  /* 返回同样清掉解锁状态，避免回到这页还停在已解锁 */
+  var backLink = document.getElementById('back');
+  if (backLink) {
+    backLink.addEventListener('click', function () {
+      try { sessionStorage.removeItem('avril_ok'); } catch (e) {}
+      document.body.classList.add('leaving');
     });
   }
 
