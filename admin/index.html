@@ -120,8 +120,6 @@
   .utable tbody td:first-child{color:var(--muted); font-family:var(--sans); font-size:13px}
   .utable tbody td{color:var(--txt)}
   .utable tbody td.na{color:var(--dim)}
-  .utable tr.sum td{border-bottom:0; padding-top:12px; color:var(--cyan); font-family:var(--mono); font-size:13px}
-  .utable tr.sum td:first-child{color:var(--dim); font-family:var(--sans)}
   .utable .u0{color:#67e8f9} .utable .u1{color:#c4b5fd}
     @media (max-width:520px){ .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:25px} .card{padding:22px 18px} }
 </style>
@@ -310,9 +308,6 @@
       });
       html += '<td data-sum="' + p[0] + '">…</td></tr>';
     });
-    html += '<tr class="sum"><td>合计</td>';
-    USERS.forEach(function (u) { html += '<td data-tot="' + u + '">…</td>'; });
-    html += '<td data-tot="all">…</td></tr>';
     $('utable').querySelector('tbody').innerHTML = html;
   }
 
@@ -320,22 +315,16 @@
     var cells = [].slice.call($('utable').querySelectorAll('td[data-k]'));
     pool(cells, 3, function (c) { return getVal(c.getAttribute('data-k')); })
       .then(function (vals) {
-        var byPage = {}, byUser = {}, all = 0, bad = false;
+        var byPage = {}, bad = false;
         cells.forEach(function (c, i) {
-          var v = vals[i], u = c.getAttribute('data-u'), p = c.getAttribute('data-p');
+          var v = vals[i], p = c.getAttribute('data-p');
           if (v === null) bad = true;
           c.textContent = num(v);
           c.className = c.className.replace(/\s*na\b/, '') + (v === null ? ' na' : '');
           byPage[p] = (byPage[p] || 0) + (v || 0);
-          byUser[u] = (byUser[u] || 0) + (v || 0);
-          all += (v || 0);
         });
         [].forEach.call($('utable').querySelectorAll('td[data-sum]'), function (c) {
           c.textContent = byPage[c.getAttribute('data-sum')] || 0;
-        });
-        [].forEach.call($('utable').querySelectorAll('td[data-tot]'), function (c) {
-          var k = c.getAttribute('data-tot');
-          c.textContent = (k === 'all') ? all : (byUser[k] || 0);
         });
         if (bad) $('meta').textContent += ' · 分账号表有数据取不到，点刷新再试';
       });
