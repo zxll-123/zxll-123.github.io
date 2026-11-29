@@ -1756,14 +1756,27 @@ html.logged .hero-welcome{display:block}
     }, 320);
   }
 
+  /* 登录成功：把这次首页访问 + 一次登录记到这个账号名下 */
+  function countLogin(u) {
+    if (!u) return;
+    var base = 'https://abacus.jasoncameron.dev/hit/zxll-123-gh-io/';
+    var ping = function (k) {
+      try {
+        fetch(base + k, { mode: 'no-cors', cache: 'no-store', keepalive: true })['catch'](function () {});
+      } catch (e) {}
+    };
+    ping('u-' + u + '-home-pv');
+    ping('u-' + u + '-login-pv');
+  }
+
   function submit() {
     var u = (iu.value || '').trim();
     var p = ip.value || '';
-    var map = pwMap();
-    if (Object.prototype.hasOwnProperty.call(map, u) && map[u] === p) {
+    var map = pwMap();    if (Object.prototype.hasOwnProperty.call(map, u) && map[u] === p) {
       try { localStorage.setItem(KEY, u); } catch (e) {}
       closeModal();
       enter(u, true);
+      countLogin(u);
     } else {
       err.classList.add('show');
       modal.classList.remove('shake');

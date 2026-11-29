@@ -109,7 +109,21 @@
   @keyframes capIn{to{opacity:1}}
   .hide{display:none !important}
   .meta{font-size:11.5px; color:var(--dim); font-family:var(--mono); margin-top:14px; line-height:1.8}
-  @media (max-width:520px){ .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:25px} .card{padding:22px 18px} }
+  /* ===== 分账号访问表 ===== */
+  .utable{width:100%; border-collapse:collapse; font-family:var(--mono); font-size:13px}
+  .utable th,.utable td{padding:10px 6px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap}
+  .utable th:first-child,.utable td:first-child{text-align:left; padding-left:10px}
+  .utable thead th{
+    font-size:10.5px; letter-spacing:1.6px; color:var(--dim); font-weight:500;
+    text-transform:uppercase; border-bottom-color:rgba(255,255,255,.16)
+  }
+  .utable tbody td:first-child{color:var(--muted); font-family:var(--sans); font-size:13px}
+  .utable tbody td{color:var(--txt)}
+  .utable tbody td.na{color:var(--dim)}
+  .utable tr.sum td{border-bottom:0; padding-top:12px; color:var(--cyan); font-family:var(--mono); font-size:13px}
+  .utable tr.sum td:first-child{color:var(--dim); font-family:var(--sans)}
+  .utable .u0{color:#67e8f9} .utable .u1{color:#c4b5fd}
+    @media (max-width:520px){ .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:25px} .card{padding:22px 18px} }
 </style>
 </head>
 <body>
@@ -171,6 +185,12 @@
       <div class="stat a"><div class="k">PV</div><div class="v" id="duckPv">—</div></div>
       <div class="stat b"><div class="k">UV</div><div class="v" id="duckUv">—</div></div>
     </div>
+
+    <div class="sec">分账号 · 各页面访问次数</div>
+    <table class="utable" id="utable">
+      <thead><tr><th>页面</th><th>zxll</th><th>rxss</th><th>合计</th></tr></thead>
+      <tbody></tbody>
+    </table>
 
     <div class="row">
       <button type="button" id="refresh">刷新数据</button>
@@ -236,23 +256,101 @@
 
   function num(v) { return (v === null) ? '—' : v; }
 
-  function getVal(key) {
+  function getVal(key, tries) {
+    tries = tries || 0;
     return fetch(API + key, { cache: 'no-store' })
       .then(function (r) {
         if (r.status === 404) return 0;
         if (!r.ok) throw new Error(r.status);
-        return r.json();
+        return r.json().then(function (j) {
+          return (j && typeof j.value === 'number') ? j.value : 0;
+        });
       })
-      .then(function (j) { return (j && typeof j.value === 'number') ? j.value : 0; })
-      .catch(function () { return null; });
+      ['catch'](function () {
+        if (tries >= 3) return null;              // 限流 / 断网：退避重试三次
+        var wait = 1200 * Math.pow(2, tries) + Math.random() * 300;
+        return new Promise(function (res) { setTimeout(res, wait); })
+          .then(function () { return getVal(key, tries + 1); });
+      });
   }
 
+  /* 限量并发 + 间隔发送：一次最多 n 个在飞，完成一个隔 90ms 再发下一个 */
+  function pool(items, n, fn) {
+    return new Promise(function (resolve) {
+      var out = new Array(items.length), i = 0, live = 0, done = 0, gap = 90;
+      if (!items.length) { resolve(out); return; }
+      function start() {
+        if (i >= items.length || live >= n) return;
+        var idx = i++;
+        live++;
+        Promise.resolve(fn(items[idx], idx)).then(function (v) {
+          out[idx] = v; live--; done++;
+          if (done === items.length) { resolve(out); return; }
+          setTimeout(start, gap);
+        });
+      }
+      for (var k = 0; k < n && k < items.length; k++) start();
+    });
+  }
+
+  /* ===== 分账号：每个账号在各页面的访问次数 ===== */
+  var USERS = ['zxll', 'rxss'];
+  var PAGES = [['login', '登录次数'], ['home', '主页 /'], ['choujiang', '抽奖 /choujiang/'],
+               ['duck', '鸭子 /duck/'], ['snake', '贪吃蛇 /snake/']];
+
+  function uKey(u, page) { return 'u-' + u + '-' + page + '-pv'; }
+
+  function buildUserTable() {
+    var html = '';
+    PAGES.forEach(function (p) {
+      html += '<tr><td>' + p[1] + '</td>';
+      USERS.forEach(function (u, i) {
+        html += '<td class="u' + i + '" data-k="' + uKey(u, p[0]) + '" data-p="' + p[0] +
+                '" data-u="' + u + '">…</td>';
+      });
+      html += '<td data-sum="' + p[0] + '">…</td></tr>';
+    });
+    html += '<tr class="sum"><td>合计</td>';
+    USERS.forEach(function (u) { html += '<td data-tot="' + u + '">…</td>'; });
+    html += '<td data-tot="all">…</td></tr>';
+    $('utable').querySelector('tbody').innerHTML = html;
+  }
+
+  function loadUsers() {
+    var cells = [].slice.call($('utable').querySelectorAll('td[data-k]'));
+    pool(cells, 3, function (c) { return getVal(c.getAttribute('data-k')); })
+      .then(function (vals) {
+        var byPage = {}, byUser = {}, all = 0, bad = false;
+        cells.forEach(function (c, i) {
+          var v = vals[i], u = c.getAttribute('data-u'), p = c.getAttribute('data-p');
+          if (v === null) bad = true;
+          c.textContent = num(v);
+          c.className = c.className.replace(/\s*na\b/, '') + (v === null ? ' na' : '');
+          byPage[p] = (byPage[p] || 0) + (v || 0);
+          byUser[u] = (byUser[u] || 0) + (v || 0);
+          all += (v || 0);
+        });
+        [].forEach.call($('utable').querySelectorAll('td[data-sum]'), function (c) {
+          c.textContent = byPage[c.getAttribute('data-sum')] || 0;
+        });
+        [].forEach.call($('utable').querySelectorAll('td[data-tot]'), function (c) {
+          var k = c.getAttribute('data-tot');
+          c.textContent = (k === 'all') ? all : (byUser[k] || 0);
+        });
+        if (bad) $('meta').textContent += ' · 分账号表有数据取不到，点刷新再试';
+      });
+  }
+
+  var loading = false;
   function load() {
+    if (loading) return;
+    loading = true;
     var cells = [['homePv', 'home-pv'], ['homeUv', 'home-uv'],
                  ['lotPv', 'choujiang-pv'], ['lotUv', 'choujiang-uv'],
                  ['duckPv', 'duck-pv'], ['duckUv', 'duck-uv']];
     cells.forEach(function (c) { $(c[0]).textContent = '…'; });
-    Promise.all(cells.map(function (c) { return getVal(c[1]); }))
+    loadUsers();
+    pool(cells, 3, function (c) { return getVal(c[1]); })
       .then(function (vals) {
         vals.forEach(function (v, i) {
           var el = $(cells[i][0]);
@@ -262,6 +360,7 @@
         var bad = vals.some(function (v) { return v === null; });
         $('meta').textContent = '更新于 ' + new Date().toLocaleString('zh-CN') +
           (bad ? ' · 部分数据取不到（统计服务可能被网络拦截）' : '');
+        loading = false;
       });
   }
 
@@ -290,6 +389,7 @@
   });
   $('toHome').addEventListener('click', function () { location.href = '/'; });
 
+  buildUserTable();
   show(logged());
 })();
 </script>
