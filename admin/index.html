@@ -248,7 +248,7 @@
   }
 
   function load() {
-    var cells = [['homePv', 'home-pv'], ['homeUv', 'home-uv'], ['lotPv', 'choujiang-pv'], ['lotUv', 'choujiang-uv'], ['avPv', 'avril-pv'], ['avUv', 'avril-uv']];
+    var cells = [['homePv', 'home-pv'], ['homeUv', 'home-uv'], ['lotPv', 'choujiang-pv'], ['lotUv', 'choujiang-uv'], ['avPv', 'av-pv'], ['avUv', 'av-uv']];
     cells.forEach(function (c) { $(c[0]).textContent = '…'; });
     Promise.all(cells.map(function (c) { return getVal(c[1]); }))
       .then(function (vals) {

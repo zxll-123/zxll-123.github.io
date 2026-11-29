@@ -227,7 +227,7 @@
   function count() {
     if (counting) return;
     counting = true;
-    fetch(API + 'avril-pv', { cache: 'no-store' })
+    fetch(API + 'av-pv', { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
         if (d && typeof d.value === 'number') pvEl.textContent = d.value.toLocaleString('en-US');
@@ -236,9 +236,9 @@
 
     /* 独立浏览器数：同一浏览器只算一次 */
     try {
-      if (!localStorage.getItem('cnt_uv_avril')) {
-        localStorage.setItem('cnt_uv_avril', '1');
-        fetch(API + 'avril-uv', { mode: 'no-cors', cache: 'no-store', keepalive: true })['catch'](function () {});
+      if (!localStorage.getItem('cnt_uv_av')) {
+        localStorage.setItem('cnt_uv_av', '1');
+        fetch(API + 'av-uv', { mode: 'no-cors', cache: 'no-store', keepalive: true })['catch'](function () {});
       }
     } catch (e) {}
   }
