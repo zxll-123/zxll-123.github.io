@@ -54,6 +54,7 @@
     background:rgba(6,8,15,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
     opacity:0;pointer-events:none;transition:opacity .28s}
   .over.on{opacity:1;pointer-events:auto}
+  .over.win{background:rgba(6,8,15,.52);backdrop-filter:blur(1.4px);-webkit-backdrop-filter:blur(1.4px)}
   .over .boot,.over .panel{position:absolute;inset:0;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:10px}
 
@@ -124,6 +125,35 @@
     .pad{width:156px;height:156px}
     .stage{gap:12px}
   }
+
+  /* 右上角 PART 3 点三次 → 作弊码弹窗 */
+  .tag{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  .cheat{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:rgba(4,6,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .cheat[hidden]{display:none}
+  .cheat-box{width:min(360px,100%);border-radius:20px;padding:22px 22px 16px;
+    background:linear-gradient(180deg,#0d1526,#080d18);border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 40px 90px -40px #000,0 0 0 1px rgba(255,255,255,.03) inset;
+    animation:cheatIn .28s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes cheatIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .cheat-box h3{margin:0 0 5px;font-size:15px;font-weight:700;letter-spacing:.12em;color:#e8eefc}
+  .cheat-box p{margin:0 0 14px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
+    letter-spacing:.06em;color:#7f8ea8}
+  .cheat-box input{width:100%;box-sizing:border-box;border-radius:12px;padding:11px 13px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#e8eefc;
+    font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:.22em;outline:none;
+    transition:border-color .2s,box-shadow .2s}
+  .cheat-box input:focus{border-color:rgba(94,234,212,.6);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
+  .cheat-row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .cheat-row button{border:1px solid rgba(255,255,255,.14);background:none;border-radius:10px;
+    padding:9px 18px;color:#c9d2e2;font-family:inherit;font-size:13px;cursor:pointer}
+  .cheat-row .ok{border:0;color:#06121c;font-weight:700;
+    background:linear-gradient(100deg,#34d399,#22d3ee 60%,#8b5cf6);
+    box-shadow:0 14px 34px -18px rgba(34,211,238,.9)}
+  .cheat-err{margin-top:9px;min-height:14px;font-family:ui-monospace,Consolas,monospace;
+    font-size:11px;letter-spacing:.08em;color:#f87171}
+  .cheat.shake .cheat-box{animation:shake .34s}
+  @keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
 </style>
 </head>
 <body>
@@ -174,6 +204,19 @@
   </div>
 </main>
 
+<div class="cheat" id="cheat" hidden>
+  <div class="cheat-box">
+    <h3>输入作弊码</h3>
+    <p>SUPER USER MODE</p>
+    <input id="ci" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="· · · · · · · ·">
+    <div class="cheat-err" id="cerr"></div>
+    <div class="cheat-row">
+      <button type="button" id="ccancel">取消</button>
+      <button type="button" class="ok" id="cok">确定</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -192,8 +235,9 @@
 
   var size = 400, cell = 20, dpr = 1;
   var snake, dir, queue, food, score = 0, best = 0;
-  var state = 'idle';                          // idle 待开始 / run 进行中 / pause 暂停 / dead 结束
+  var state = 'idle';                          // idle 待开始 / run 进行中 / pause 暂停 / dead 结束 / win 填满
   var raf = 0, last = 0, acc = 0, stepMs = 150;
+  var auto = false, autoSpeed = 22;            // 作弊托管：沿哈密顿环自动铺满
 
   try { best = parseInt(localStorage.getItem('snake_best') || '0', 10) || 0; } catch (e) { best = 0; }
   bestEl.textContent = best;
@@ -228,6 +272,10 @@
   }
 
   function reset() {
+    auto = false;
+    overEl.classList.remove('win');
+    if (tagEl) tagEl.textContent = 'PART 3';
+    queue = [];
     snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];
     dir = { x: 1, y: 0 };
     queue = [];
@@ -246,7 +294,8 @@
   }
 
   function step() {
-    if (queue.length) {
+    if (auto) autoStep();
+    else if (queue.length) {
       var nd = queue.shift();
       if (nd.x !== -dir.x || nd.y !== -dir.y) dir = nd;
     }
@@ -262,16 +311,33 @@
     if (food && head.x === food.x && head.y === food.y) {
       score++;
       scoreEl.textContent = score;
-      if (score > best) {
+      if (!auto && score > best) {
         best = score;
         bestEl.textContent = best;
         try { localStorage.setItem('snake_best', String(best)); } catch (e) {}
       }
       stepMs = Math.max(88, 150 - Math.floor(score / 3) * 7);
-      food = spawn();
+      if (!auto) food = spawn();                // 作弊模式下吃的那格就是下一格，不重新随机
+      if (snake.length >= N * N) return win();
     } else {
       snake.pop();
     }
+  }
+
+  function win() {
+    state = 'win';
+    auto = false;
+    ovTitle.textContent = '过关';
+    ovMsg.textContent = '整块棋盘都被蛇填满了';
+    ovScore.hidden = false;
+    ovScore.textContent = N * N + ' 格';
+    againBtn.textContent = '再来一局';
+    draw();
+    // 先让满屏的蛇停一下，再把过关面板浮上来
+    setTimeout(function () {
+      if (state !== 'win') return;
+      overEl.classList.add('win', 'on');
+    }, 900);
   }
 
   function die(why) {
@@ -329,9 +395,10 @@
 
     // 蛇身（头亮尾淡）
     var n = snake.length;
+    var band = n > 44;                     // 蛇很长时改用循环色带，不然大半截会糊成黑色
     for (var k = n - 1; k >= 0; k--) {
       var s = snake[k];
-      var t = n <= 1 ? 0 : k / (n - 1);
+      var t = band ? (k % 30) / 29 : (n <= 1 ? 0 : k / (n - 1));
       var pad = cell * (0.06 + 0.045 * t);
       var x = s.x * cell + pad, y = s.y * cell + pad;
       var w = cell - pad * 2;
@@ -344,7 +411,7 @@
       } else {
         // #5eead4 → #22d3ee → #8b5cf6 之间插值，尾巴偏紫更暗
         ctx.fillStyle = mix(t);
-        ctx.globalAlpha = 0.55 + 0.45 * (1 - t);
+        ctx.globalAlpha = band ? 0.9 - 0.32 * t : 0.55 + 0.45 * (1 - t);
       }
       roundRect(x, y, w, w, Math.max(3, w * (head ? 0.34 : 0.3)));
       ctx.fill();
@@ -383,10 +450,11 @@
     raf = requestAnimationFrame(loop);
     if (state !== 'run') { last = now; return; }
     if (!last) last = now;
+    var sp = auto ? autoSpeed : stepMs;
     acc += Math.min(120, now - last);
     last = now;
-    while (acc >= stepMs) {
-      acc -= stepMs;
+    while (acc >= sp) {
+      acc -= sp;
       step();
       if (state !== 'run') break;
     }
@@ -396,7 +464,8 @@
   // ---------- 输入 ----------
   function input(dx, dy) {
     if (!armed) return;
-    if (state === 'dead') return;
+    if (auto) return;
+    if (state === 'dead' || state === 'win') return;
     if (state === 'idle' || state === 'pause') {
       if (state === 'idle') {
         // 第一次输入如果正好反着来，就把蛇头调个头，避免开局就死
@@ -422,6 +491,7 @@
     arrowup: [0, -1], arrowleft: [-1, 0], arrowdown: [0, 1], arrowright: [1, 0]
   };
   window.addEventListener('keydown', function (e) {
+    if (auto) return;
     var k = e.key.toLowerCase();
     if (KEYS[k]) {
       e.preventDefault();
@@ -442,7 +512,7 @@
       }
       return;
     }
-    if ((k === 'enter') && state === 'dead') reset();
+    if ((k === 'enter') && (state === 'dead' || state === 'win')) reset();
   });
 
   // 方向键
@@ -496,6 +566,120 @@
   });
 
   window.addEventListener('resize', function () { fit(); });
+
+  // ================= 作弊：自动通关 =================
+  // 20×20 的哈密顿环：第 1..19 列蛇形扫过，第 0 列当回程路，首尾相接
+  var CYC = (function () {
+    var o = [], x, y;
+    for (y = 0; y < N; y++) {
+      if (y % 2 === 0) { for (x = 1; x < N; x++) o.push({ x: x, y: y }); }
+      else { for (x = N - 1; x >= 1; x--) o.push({ x: x, y: y }); }
+    }
+    for (y = N - 1; y >= 0; y--) o.push({ x: 0, y: y });
+    return o;                                   // 400 格，正好绕成一圈
+  })();
+
+  var ci = 0;                                   // 蛇头此刻在环上的第几格
+  var CIDX = (function () {
+    var a = new Int16Array(N * N);
+    for (var i = 0; i < CYC.length; i++) a[CYC[i].y * N + CYC[i].x] = i;
+    return a;
+  })();
+
+  // 沿环一格一格走，把“吃的”放在下一格，于是每走一步就长一节，直到铺满
+  function autoStep() {
+    var nx = CYC[(ci + 1) % (N * N)];
+    dir = { x: nx.x - snake[0].x, y: nx.y - snake[0].y };
+    ci = (ci + 1) % (N * N);
+    food = { x: nx.x, y: nx.y };
+  }
+
+  function startCheat() {
+    var M = N * N, h = snake[0];
+    var i0 = CIDX[h.y * N + h.x], onRing = snake.length >= 2;
+    // 蛇如果本来就从尾巴到头连在环上，直接接着跑，不用瞬移
+    for (var k = 1; onRing && k < snake.length; k++) {
+      var p = CYC[(i0 - k + M) % M];
+      if (snake[k].x !== p.x || snake[k].y !== p.y) onRing = false;
+    }
+    if (!onRing) {
+      snake = [{ x: CYC[2].x, y: CYC[2].y }, { x: CYC[1].x, y: CYC[1].y }, { x: CYC[0].x, y: CYC[0].y }];
+      i0 = 2;
+    }
+    ci = i0;
+    auto = true;
+    queue = [];
+    score = snake.length - 3;
+    scoreEl.textContent = score;
+    acc = 0; last = 0;
+    var next = CYC[(ci + 1) % M];
+    dir = { x: next.x - snake[0].x, y: next.y - snake[0].y };
+    food = { x: next.x, y: next.y };
+    state = 'run';
+    overEl.classList.remove('on');
+    if (tagEl) tagEl.textContent = 'PART 3 · CHEAT';
+    draw();
+  }
+
+  // 右上角 PART 3 连点三次 → 作弊码窗口
+  var tagEl = document.querySelector('.tag');
+  var cheatEl = document.getElementById('cheat');
+  var ciEl = document.getElementById('ci');
+  var cerrEl = document.getElementById('cerr');
+  var taps = 0, tapTimer = 0;
+
+  tagEl.addEventListener('click', function () {
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function () { taps = 0; }, 1400);
+    if (taps >= 3) { taps = 0; openCheat(); }
+  });
+
+  var pausedByCheat = false;
+  function openCheat() {
+    if (state === 'run' && !auto) { state = 'pause'; pausedByCheat = true; }
+    cerrEl.textContent = '';
+    ciEl.value = '';
+    cheatEl.hidden = false;
+    setTimeout(function () { try { ciEl.focus(); } catch (e) {} }, 60);
+  }
+  function closeCheat() {
+    cheatEl.hidden = true;
+    if (pausedByCheat) { pausedByCheat = false; state = 'run'; last = 0; }
+  }
+
+  function tryCheat() {
+    if (ciEl.value.trim().toLowerCase() === 'zxllzxll') { closeCheat(); startCheat(); return; }
+    cerrEl.textContent = '作弊码不对';
+    cheatEl.classList.remove('shake');
+    void cheatEl.offsetWidth;
+    cheatEl.classList.add('shake');
+  }
+
+  document.getElementById('cok').addEventListener('click', tryCheat);
+  document.getElementById('ccancel').addEventListener('click', closeCheat);
+  cheatEl.addEventListener('click', function (e) { if (e.target === cheatEl) closeCheat(); });
+  ciEl.addEventListener('keydown', function (e) {
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); tryCheat(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCheat(); }
+  });
+
+  if (/[?&]debug=1/.test(location.search)) {
+    window.__sk = {
+      len: function () { return snake.length; },
+      st: function () { return state; },
+      pos: function () { return { h: snake[0], f: food, d: dir, len: snake.length }; },
+      one: function () { step(); draw(); return snake.length; },
+      start: startCheat,
+      turbo: function (cap) {
+        var i = 0;
+        while (state === 'run' && i++ < (cap || 400000)) step();
+        draw();
+        return { len: snake.length, st: state, steps: i, score: score };
+      }
+    };
+  }
 
   reset();
   fit();
