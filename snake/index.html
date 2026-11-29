@@ -54,6 +54,44 @@
     background:rgba(6,8,15,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
     opacity:0;pointer-events:none;transition:opacity .28s}
   .over.on{opacity:1;pointer-events:auto}
+  .over .boot,.over .panel{position:absolute;inset:0;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:10px}
+
+  /* 进场：S N A K E 逐字浮出 + 一条游过字下的蛇形光痕 */
+  .boot{animation:bootOut .42s 1.02s cubic-bezier(.4,0,.2,1) both}
+  .wordwrap{display:flex;flex-direction:column;align-items:stretch}
+  .word{display:flex;justify-content:center;align-items:flex-end;line-height:1;
+    font-family:ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.02em;
+    font-size:min(54px,15vw)}
+  .word span{display:inline-block;animation:letterIn .52s cubic-bezier(.2,.8,.2,1) both;
+    animation-delay:calc(var(--i) * 72ms)}
+  .word span:nth-child(1){color:#5eead4}
+  .word span:nth-child(2){color:#4fdcd4}
+  .word span:nth-child(3){color:#45c6dd}
+  .word span:nth-child(4){color:#4ea7e6}
+  .word span:nth-child(5){color:#6d63f2}
+  .trail{position:relative;height:2px;margin-top:15px;border-radius:2px;width:0;
+    background:linear-gradient(90deg,rgba(94,234,212,0),#5eead4 42%,#6d63f2);
+    animation:trailGrow .54s .46s cubic-bezier(.2,.8,.2,1) both}
+  .trail::after{content:"";position:absolute;right:-3px;top:-2.5px;width:7px;height:7px;
+    border-radius:50%;background:#5eead4;box-shadow:0 0 14px 3px rgba(94,234,212,.5)}
+
+  .panel{opacity:0;pointer-events:none;animation:panelIn .5s 1.26s cubic-bezier(.2,.8,.2,1) both}
+  .over.loaded .panel{pointer-events:auto}
+
+  @keyframes letterIn{
+    from{opacity:0;transform:translateY(16px) rotate(-7deg) scale(.94);filter:blur(7px)}
+    to{opacity:1;transform:none;filter:none}
+  }
+  @keyframes trailGrow{from{width:0}to{width:100%}}
+  @keyframes bootOut{to{opacity:0;transform:translateY(-12px)}}
+  @keyframes panelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  @media (prefers-reduced-motion:reduce){
+    .boot{animation:none;opacity:0}
+    .word span,.trail,.panel{animation-duration:.01s!important;animation-delay:0s!important}
+    .over .panel{pointer-events:auto}
+  }
   .over h2{font-size:20px;font-weight:700;letter-spacing:.1em}
   .over p{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#8b9ab2;letter-spacing:.08em}
   .over .big{font-family:ui-monospace,Consolas,monospace;font-size:34px;font-weight:600;color:#5eead4;letter-spacing:-.02em}
@@ -107,10 +145,18 @@
   <div class="board">
     <canvas id="cv"></canvas>
     <div class="over on" id="over">
-      <h2 id="ovTitle">贪吃蛇</h2>
-      <p id="ovMsg">吃掉光点，别撞墙，别咬到自己</p>
-      <div class="big" id="ovScore" hidden></div>
-      <button class="again" id="again">开始</button>
+      <div class="boot">
+        <div class="wordwrap">
+          <div class="word" role="img" aria-label="SNAKE"><span style="--i:0">S</span><span style="--i:1">N</span><span style="--i:2">A</span><span style="--i:3">K</span><span style="--i:4">E</span></div>
+          <div class="trail"></div>
+        </div>
+      </div>
+      <div class="panel" id="panel">
+        <h2 id="ovTitle">贪吃蛇</h2>
+        <p id="ovMsg">吃掉光点，别撞墙，别咬到自己</p>
+        <div class="big" id="ovScore" hidden></div>
+        <button class="again" id="again">开始</button>
+      </div>
     </div>
   </div>
 
@@ -349,6 +395,7 @@
 
   // ---------- 输入 ----------
   function input(dx, dy) {
+    if (!armed) return;
     if (state === 'dead') return;
     if (state === 'idle' || state === 'pause') {
       if (state === 'idle') {
@@ -453,6 +500,15 @@
   reset();
   fit();
   raf = requestAnimationFrame(loop);
+
+  // 进场动画（S N A K E）放完之前不接收任何输入
+  var armed = false;
+  function arm() { armed = true; overEl.classList.add('loaded'); }
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches) {
+    arm();
+  } else {
+    setTimeout(arm, 1560);
+  }
 })();
 </script>
 </body>
