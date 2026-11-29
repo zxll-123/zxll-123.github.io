@@ -214,7 +214,24 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
   -webkit-background-clip:text;background-clip:text;color:transparent;
   filter:drop-shadow(0 0 22px rgba(139,92,246,.35))}
 
-/* —— 进度条裂成四道光束，各自飞到四个字母的位置 —— */
+/* —— 四步清单：逐条点亮，最后化成 zxll —— */
+#intro .steps{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;gap:22px;opacity:0}
+#intro .steps .rail{position:absolute;left:7px;top:7px;bottom:7px;width:1px;opacity:.55;
+  background:linear-gradient(180deg,rgba(34,211,238,.8),rgba(139,92,246,.6));
+  transform-origin:top center;transform:scaleY(0)}
+#intro .st{display:flex;align-items:center;gap:13px;width:min(318px,62vw);opacity:0}
+#intro .st .d{width:15px;height:15px;border-radius:50%;flex:0 0 auto;position:relative;
+  background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#intro .st .t{flex:1;font-size:15px;letter-spacing:.02em;color:rgba(196,212,240,.42)}
+#intro .st .ck{font-style:normal;font-size:13px;line-height:1;color:#22d3ee;opacity:0;
+  transform:scale(.4);text-shadow:0 0 10px rgba(34,211,238,.95),0 0 22px rgba(34,211,238,.55)}
+@media (max-width:560px){
+  #intro .steps{gap:19px}
+  #intro .st .t{font-size:14px}
+}
+
+/* —— 四个圆点化成四道光束，各自飞到四个字母的位置 —— */
 #intro .beams{position:absolute;inset:0;pointer-events:none}
 #intro .beams i{position:absolute;left:0;top:0;height:2px;border-radius:99px;opacity:0;
   transform-origin:50% 50%;will-change:transform,width,opacity;
@@ -500,6 +517,13 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
       <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
     </div>
     <div class="pct">LOADING <b>0%</b></div>
+  </div>
+  <div class="steps">
+    <div class="rail"></div>
+    <div class="st"><i class="d"></i><span class="t">步骤 1</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"></i><span class="t">步骤 2</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"></i><span class="t">步骤 3</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"></i><span class="t">步骤 4</span><em class="ck">✓</em></div>
   </div>
   <div class="beams"></div>
   <div class="wordwrap"><div class="word"><span>z</span><span>x</span><span>l</span><span>l</span></div></div>
@@ -873,16 +897,17 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   }
 
   // —— 时间轴（毫秒）——
-  var T_HUD   = 0,    HUD_DUR  = 480;     // 加载区浮出
-  var T_FILL  = 280,  FILL_DUR = 2900;    // 进度条走走停停
-  var T_FLASH = 3210;                     // 满格闪一下
-  var T_SPLIT = 3420, SPLIT_STEP = 80;    // 进度条裂成四道光束，逐道飞向四个字母
-  var SPLIT_DUR = 620;
-  var T_WORD  = 4180, WORD_DUR = 1150;    // 光束落位，裁切窗口从一条细线长成整字
-  var T_BLINK = 5560, BLINK_DUR = 2500;   // 灯管式断续闪（末段常亮）
-  var T_SCAN  = 8260, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
-  var T_OUT   = 10360, OUT_DUR  = 660;    // 揭开主页
-  var END     = 11250;
+  var T_HUD   = 0,    HUD_DUR  = 460;     // 加载区浮出
+  var T_FILL  = 260,  FILL_DUR = 2200;    // 进度条走走停停
+  var T_FLASH = 2490;                     // 满格闪一下
+  var T_STEPS = 2640;                     // 加载区收掉，四步清单浮出
+  var T_STEP0 = 3060, STEP_GAP = 470, STEP_LIGHT = 380;   // 四条逐步点亮
+  var T_MERGE = 5060, MERGE_DUR = 620, MERGE_STEP = 55;   // 四个圆点飞成四道光，落位
+  var T_WORD  = 5880, WORD_DUR = 1000;    // 光落位后，裁切窗口从细线长成整字
+  var T_BLINK = 7120, BLINK_DUR = 2500;   // 灯管式断续闪（末段常亮）
+  var T_SCAN  = 9860, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
+  var T_OUT   = 11960, OUT_DUR  = 660;    // 揭开主页
+  var END     = 12800;
 
   // ① 加载区浮出
   hud.animate([
@@ -922,64 +947,137 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { filter: 'brightness(1) saturate(1)' }
   ], { duration: 360, delay: T_FLASH, fill: 'forwards', easing: 'ease-out' });
 
-  // ④ 进度条收薄 → 裂成四道光束，各自飞到对应字母的位置，落成一横条“灯丝”
-  var wWord = word.getBoundingClientRect().width || 260;
-
+  // ④ 进度条收掉 → 四步清单浮出，一条一条点亮（每点亮一条，右侧勾出来、竖线往下走一截）
   bar.animate([
     { height: '6px', filter: 'brightness(1)' },
     { height: '3px', filter: 'brightness(2.6)', offset: .45 },
-    { height: '2px', filter: 'brightness(1.4)' }
-  ], { duration: 320, delay: T_SPLIT - 160, fill: 'forwards', easing: 'ease-out' });
+    { height: '2px', filter: 'brightness(1.3)' }
+  ], { duration: 300, delay: T_STEPS - 170, fill: 'forwards', easing: 'ease-out' });
 
-  // 加载区（括号 / 百分比 / 条底）在光束飞走后收掉
   hud.animate([
     { opacity: 1, filter: 'blur(0)' },
-    { opacity: 0, filter: 'blur(4px)' }
-  ], { duration: 340, delay: T_SPLIT + 150, fill: 'forwards', easing: 'ease-in' });
+    { opacity: 0, filter: 'blur(5px)' }
+  ], { duration: 320, delay: T_STEPS - 40, fill: 'forwards', easing: 'ease-in' });
 
+  var panel  = box.querySelector('.steps');
+  var railEl = box.querySelector('.steps .rail');
+  var rows   = [].slice.call(box.querySelectorAll('.steps .st'));
+
+  panel.animate([
+    { opacity: 0, filter: 'blur(7px)', transform: 'translate(-50%,-46%)' },
+    { opacity: 1, filter: 'blur(0)',  transform: 'translate(-50%,-50%)' }
+  ], { duration: 460, delay: T_STEPS, fill: 'forwards', easing: 'cubic-bezier(.3,.7,.2,1)' });
+
+  rows.forEach(function (el, i) {
+    el.animate([
+      { opacity: 0, transform: 'translateY(9px)' },
+      { opacity: 1, transform: 'none' }
+    ], { duration: 460, delay: T_STEPS + 60 + i * 80, fill: 'forwards', easing: 'cubic-bezier(.25,.8,.3,1)' });
+  });
+
+  // 连接线随点亮一截一截往下长
+  railEl.animate([
+    { transform: 'scaleY(0)' },
+    { transform: 'scaleY(.34)', offset: .3 },
+    { transform: 'scaleY(.67)', offset: .6 },
+    { transform: 'scaleY(1)' }
+  ], { duration: STEP_GAP * 3 + STEP_LIGHT, delay: T_STEP0, fill: 'forwards', easing: 'cubic-bezier(.3,.7,.3,1)' });
+
+  rows.forEach(function (el, i) {
+    var at = T_STEP0 + i * STEP_GAP;
+    var dot = el.querySelector('.d');
+    var txt = el.querySelector('.t');
+    var ck  = el.querySelector('.ck');
+
+    // 圆点：由暗变亮，先涨一下再落回，带青色辉光
+    dot.animate([
+      { backgroundColor: 'rgba(255,255,255,.13)', transform: 'scale(.6)',
+        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08), 0 0 0 rgba(34,211,238,0)' },
+      { backgroundColor: 'rgba(34,211,238,.95)', transform: 'scale(1.22)',
+        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.5), 0 0 14px rgba(34,211,238,.95), 0 0 34px rgba(34,211,238,.5)',
+        offset: .45 },
+      { backgroundColor: '#22d3ee', transform: 'scale(1)',
+        boxShadow: '0 0 10px rgba(34,211,238,.9), 0 0 26px rgba(34,211,238,.45)' }
+    ], { duration: STEP_LIGHT, delay: at, fill: 'forwards', easing: 'cubic-bezier(.25,.8,.3,1)' });
+
+    // 文字：从灰蓝慢慢提到白色
+    txt.animate([
+      { color: 'rgba(196,212,240,.42)' },
+      { color: 'rgba(232,244,255,.96)' }
+    ], { duration: STEP_LIGHT + 120, delay: at + 40, fill: 'forwards', easing: 'ease-out' });
+
+    // 勾：晚一点点弹出来，像确认
+    ck.animate([
+      { opacity: 0, transform: 'scale(.4) rotate(-8deg)' },
+      { opacity: 1, transform: 'scale(1.18) rotate(0deg)', offset: .55 },
+      { opacity: 1, transform: 'scale(1)' }
+    ], { duration: 300, delay: at + STEP_LIGHT * .45, fill: 'forwards', easing: 'cubic-bezier(.2,.9,.3,1)' });
+  });
+
+  // ⑤ 四个圆点同时飞起来，边飞边被拉成一条细光，正好落在四个字母的位置
   var beamBox = box.querySelector('.beams');
   var spans = [].slice.call(word.querySelectorAll('span'));
-  var beams = [];
-  spans.forEach(function (sp, i) {
-    var el = document.createElement('i');
-    beamBox.appendChild(el);
-    beams.push({ el: el, sp: sp });
+  var clones = [];
+
+  // 文字先退场，只留圆点
+  rows.forEach(function (el, i) {
+    el.querySelector('.t').animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: 220, delay: T_MERGE - 120, fill: 'forwards', easing: 'ease-in' });
+    el.querySelector('.ck').animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: 200, delay: T_MERGE - 100, fill: 'forwards', easing: 'ease-in' });
   });
+  railEl.animate([{ opacity: .55 }, { opacity: 0 }],
+    { duration: 260, delay: T_MERGE - 120, fill: 'forwards', easing: 'ease-in' });
 
-  // 先把条的真实位置量出来，四道光束初始就拼成那条满格线
-  var barR = bar.getBoundingClientRect();
-  var segW = barR.width / beams.length;
-  beams.forEach(function (b, i) {
-    var tgt = b.sp.getBoundingClientRect();
-    // 起点：满格线上均分的第 i 段
-    var x0 = barR.left + i * segW, y0 = barR.top + barR.height / 2;
-    // 终点：该字母的横向范围、竖向正中
-    var x1 = tgt.left + tgt.width * .06, w1 = tgt.width * .88;
-    var y1 = tgt.top + tgt.height / 2;
+  rows.forEach(function (el, i) {
+    var d = el.querySelector('.d').getBoundingClientRect();   // 量的是圆点，不是整行
+    var t = spans[i].getBoundingClientRect();
 
-    b.el.style.width = segW - 3 + 'px';
-    b.el.style.transform = 'translate(' + x0 + 'px,' + (y0 - 1) + 'px)';
+    // 用一个克隆顶替原位圆点，好自由飞行
+    var c = document.createElement('i');
+    c.className = 'fly';
+    c.style.cssText = 'position:absolute;left:' + d.left + 'px;top:' + d.top + 'px;' +
+      'width:' + d.width + 'px;height:' + d.height + 'px;border-radius:50%;opacity:0;' +
+      'background:radial-gradient(circle at 42% 38%,#eafcff,#22d3ee 58%,#0891b2);' +
+      'box-shadow:0 0 12px rgba(34,211,238,.95),0 0 30px rgba(34,211,238,.5),0 0 60px rgba(139,92,246,.35);' +
+      'pointer-events:none';
+    beamBox.appendChild(c);
+    clones.push(c);
 
-    // 三段：先点亮成线、再飞过去、到位后收缩成灯丝并闪一下
-    b.el.animate([
-      { opacity: 0, width: (segW - 3) + 'px', transform: 'translate(' + x0 + 'px,' + (y0 - 1) + 'px)', filter: 'brightness(1)' },
-      { opacity: 1, width: (segW - 3) + 'px', transform: 'translate(' + x0 + 'px,' + (y0 - 1) + 'px)', filter: 'brightness(2.2)', offset: .18 },
-      { opacity: 1, width: Math.max(w1 * .42, 26) + 'px', transform: 'translate(' + (x0 + segW * .3) + 'px,' + (y1 - 1) + 'px)', filter: 'brightness(1.9)', offset: .78 },
-      { opacity: 1, width: w1 + 'px', transform: 'translate(' + x1 + 'px,' + (y1 - 1) + 'px)', filter: 'brightness(3)' }
+    // 原圆点在同一时刻交班
+    el.querySelector('.d').animate([{ opacity: 1 }, { opacity: 0 }],
+      { duration: 120, delay: T_MERGE - 40, fill: 'forwards' });
+
+    var w1 = t.width * .9, x1 = t.left + t.width * .05, y1 = t.top + t.height / 2;
+
+    c.animate([
+      { opacity: 0, left: d.left + 'px', top: d.top + 'px', width: d.width + 'px', height: d.height + 'px', borderRadius: '50%' },
+      { opacity: 1, offset: .12 },
+      // 先微微上浮、拉长一点，像被点亮后离手
+      { opacity: 1, left: (d.left - 2) + 'px', top: (d.top - 12) + 'px',
+        width: (d.width + 4) + 'px', height: (d.height + 4) + 'px', borderRadius: '50%', offset: .3 },
+      // 再横着飞过去，同时被压成一条细光
+      { opacity: 1, left: (x1 + (d.left - x1) * .45) + 'px', top: (y1 + (d.top - y1) * .45 - 6) + 'px',
+        width: Math.max(w1 * .5, 40) + 'px', height: '3px', borderRadius: '99px', offset: .72 },
+      { opacity: 1, left: x1 + 'px', top: (y1 - 1.2) + 'px', width: w1 + 'px', height: '2.4px', borderRadius: '99px' }
     ], {
-      duration: SPLIT_DUR, delay: T_SPLIT + i * SPLIT_STEP, fill: 'forwards',
-      easing: 'cubic-bezier(.3,.72,.24,1)'
+      duration: MERGE_DUR, delay: T_MERGE + i * MERGE_STEP, fill: 'forwards',
+      easing: 'cubic-bezier(.35,.6,.2,1)'
     });
 
-    // 落位后那道“灯丝”再轻轻呼吸一下，然后被字吸掉
-    b.el.animate([
-      { opacity: 1, filter: 'brightness(3) saturate(1.2)' },
-      { opacity: 1, filter: 'brightness(1.6) saturate(1)', offset: .55 },
-      { opacity: 0, filter: 'brightness(1) saturate(1)' }
-    ], { duration: 460, delay: T_WORD - 40 + i * 30, fill: 'forwards', easing: 'ease-out' });
+    // 落位后那道细光呼吸一下，然后被字吸掉
+    c.animate([
+      { opacity: 1, filter: 'brightness(1.6)' },
+      { opacity: 1, filter: 'brightness(1.15)', offset: .5 },
+      { opacity: 0, filter: 'brightness(1)' }
+    ], { duration: 460, delay: T_WORD - 30 + i * 30, fill: 'forwards', easing: 'ease-out' });
   });
 
-  // ⑤ 裁切窗口从 2px 长到整字高：字从中间那条亮线里上下同时“长”出来
+  // 清单整个退场（点已经飞走，只留空壳）
+  panel.animate([{ opacity: 1 }, { opacity: 0 }],
+    { duration: 260, delay: T_WORD - 90, fill: 'forwards', easing: 'ease-in' });
+
+  // ⑥ 裁切窗口从 2px 长到整字高：字从中间那条亮线里上下同时“长”出来
   var H  = Math.round(word.getBoundingClientRect().height) || 120;
   ww.animate([
     { height: '2px' },
