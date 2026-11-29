@@ -7,6 +7,7 @@
     var p = location.pathname;
     if (p.indexOf('/choujiang') === 0) return 'choujiang';
     if (p.indexOf('/admin') === 0) return null;   // 后台自己不算访问
+    if (p.indexOf('/avril') === 0) return null;   // 这页在解锁看到图之后才自己计数
     return 'home';
   }
 

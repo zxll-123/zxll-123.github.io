@@ -310,7 +310,7 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
 .works{padding:96px 0 8px}
 .works .part-label{
   display:flex;align-items:center;gap:9px;
-  max-width:460px;margin:0 auto 15px;padding:0 2px;
+  margin:0 0 14px;padding:0 2px;
   font-family:var(--mono);font-size:11.5px;letter-spacing:.2em;
   color:#8b9ab2;text-transform:uppercase
 }
@@ -318,7 +318,7 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
   content:"";width:16px;height:1px;border-radius:1px;
   background:linear-gradient(90deg,#5eead4,rgba(94,234,212,0))
 }
-.works .proj-grid{grid-template-columns:1fr;max-width:460px;margin:0 auto}
+.works .proj-grid{grid-template-columns:1fr;gap:54px;max-width:460px;margin:0 auto}
 .works a.proj{text-decoration:none;color:inherit}
 .works .proj.t3 .proj-thumb{height:210px;background:radial-gradient(circle at 50% 126%,rgba(226,64,40,.5),transparent 64%)}
 .works .proj.t3 .proj-thumb img{width:112px;position:relative;z-index:1;filter:drop-shadow(0 16px 26px rgba(0,0,0,.6))}
@@ -329,6 +329,18 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
 }
 .works .proj-go{font-family:var(--mono);font-size:12.5px;color:#93a3bb;display:inline-flex;align-items:center;gap:6px}
 .works a.proj:hover .proj-go{color:#fff}
+/* 无封面卡（PART 2） */
+.works .proj.plain .proj-body{min-height:118px;justify-content:center;padding:24px 24px}
+.works .proj.plain .proj-head{margin:0;align-items:center}
+.works .proj.plain h3{font-size:19px}
+.works .proj.plain .lock{width:16px;height:16px;color:#6d7c92;flex:none;transition:color .25s,transform .25s}
+.works a.proj.plain:hover .lock{color:#5eead4;transform:translateY(-1px)}
+.works .proj.plain::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;
+  background:radial-gradient(420px 160px at 18% 0%,rgba(34,211,238,.16),transparent 70%);
+  transition:opacity .35s
+}
+.works a.proj.plain:hover::after{opacity:1}
 /* ============ 关于 ============ */
 .about-grid{display:grid;grid-template-columns:1.35fr .65fr;gap:48px;align-items:start}
 .about-text p{color:var(--muted);margin:0 0 18px;font-size:15.5px}
@@ -603,18 +615,33 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   <!-- ===== 作品 ===== -->
   <section class="works" id="works">
     <div class="wrap">
-      <div class="part-label" data-reveal>PART 1</div>
       <div class="proj-grid">
-        <a class="proj t3" href="choujiang/" target="_blank" rel="noopener" data-reveal>
-          <div class="proj-thumb">
-            <img src="choujiang/packet.png" alt="红包">
-          </div>
-          <div class="proj-body">
-            <div class="proj-head">
-              <h3>元旦抽奖</h3>
+        <div class="part" data-reveal>
+          <div class="part-label">PART 1</div>
+          <a class="proj t3" href="choujiang/" target="_blank" rel="noopener">
+            <div class="proj-thumb">
+              <img src="choujiang/packet.png" alt="红包">
             </div>
-          </div>
-        </a>
+            <div class="proj-body">
+              <div class="proj-head">
+                <h3>元旦抽奖</h3>
+              </div>
+            </div>
+          </a>
+        </div>
+        <div class="part" data-reveal>
+          <div class="part-label">PART 2</div>
+          <a class="proj plain" href="avril/" target="_blank" rel="noopener">
+            <div class="proj-body">
+              <div class="proj-head">
+                <h3>Avril Lavigne</h3>
+                <svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="4" y="10.5" width="16" height="10" rx="2.6"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/>
+                </svg>
+              </div>
+            </div>
+          </a>
+        </div>
       </div>
     </div>
   </section>
