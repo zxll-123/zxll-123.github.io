@@ -307,7 +307,6 @@
     if (!val) return;
     var done = function (ok) {
       if (ok) {
-        try { sessionStorage.setItem('avril_ok', '1'); } catch (er) {}
         play();
       } else {
         err.classList.add('on');
@@ -325,18 +324,14 @@
     }
   });
 
-  /* ---------- 本标签页内已解锁过：直接看图 ---------- */
-  var unlocked = false;
-  try { unlocked = sessionStorage.getItem('avril_ok') === '1'; } catch (e) {}
-  if (unlocked) {
-    gate.style.display = 'none';
-    word.style.display = 'none';
-    slides[0].classList.add('cur');
-    reveal();
-  } else {
-    slides[0].classList.add('cur');
-    setTimeout(function () { pw.focus(); }, 400);
-  }
+  /* ---------- 每次进来都要重新输密码：不做任何本地记住 ---------- */
+  slides[0].classList.add('cur');
+  setTimeout(function () { if (gate.style.display !== 'none') pw.focus(); }, 400);
+
+  /* 从缓存（浏览器后退 / 手机切后台切回来）恢复时同样要求重新验证 */
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) location.reload();
+  });
 })();
 </script>
 <script src="/hit.js" async></script>
