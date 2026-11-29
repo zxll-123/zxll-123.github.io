@@ -166,7 +166,7 @@
 </head>
 <body>
 
-<a class="back" id="back" href="/">← 返回</a>
+<a class="back" id="back" href="/?nointro=1">← 返回</a>
 <button class="exit" id="exit" type="button" aria-label="退出并返回首页">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M14.5 5.5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h7.5a2 2 0 0 0 2-2v-1.5"/>
@@ -328,7 +328,7 @@
     exitBtn.addEventListener('click', function () {
       try { sessionStorage.removeItem('avril_ok'); } catch (e) {}
       document.body.classList.add('leaving');
-      setTimeout(function () { location.href = '/'; }, 300);
+      setTimeout(function () { location.href = '/?nointro=1'; }, 300);
     });
   }
 

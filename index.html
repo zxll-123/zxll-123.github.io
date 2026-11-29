@@ -8,11 +8,33 @@
 <meta name="author" content="zxll">
 <meta name="theme-color" content="#06070b">
 <script>
-/* 首屏入场：只要本会话还没播过、且不是锚点直达，就先盖一层 */
+/* 首屏入场：
+   1) 本会话已经播过 → 不播
+   2) 锚点直达 → 不播
+   3) 从本站子页（/avril/、/choujiang/…）返回 → 不播
+   4) 带 ?nointro=1 → 不播
+   其余情况才盖这层动画 */
 (function () {
   try {
-    if (sessionStorage.getItem('zxll_intro') || location.hash) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (location.hash) return;
+
+    var skip = !!sessionStorage.getItem('zxll_intro');
+
+    if (!skip && /[?&]nointro=1/.test(location.search)) skip = true;
+
+    if (!skip && document.referrer) {
+      try {
+        var u = new URL(document.referrer);
+        var path = u.pathname.replace(/index\.html$/, '');
+        if (u.origin === location.origin && path !== '' && path !== '/') skip = true;
+      } catch (e) {}
+    }
+
+    if (skip) {
+      sessionStorage.setItem('zxll_intro', '1');
+      return;
+    }
     document.documentElement.classList.add('intro-run');
   } catch (e) {}
 })();
@@ -1392,5 +1414,12 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 })();
 </script>
 <script src="/hit.js" async></script>
+<script>
+(function(){
+  if (/[?&]nointro=1/.test(location.search)) {
+    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+  }
+})();
+</script>
 </body>
 </html>
