@@ -1375,27 +1375,54 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     parts.forEach(function (p) { p.life = Math.min(p.life, p.t + 250); });
   }, T_SCAN - 30));
 
-  // ⑦ 竖线自右向左扫：同一条时间曲线、同一段几何范围，线的边缘永远压在字的切口上
+  // ⑦ 竖线自右向左扫：字不是靠 clip-path 擦的（渐变字 + filter 在部分 GPU 合成路径上不重绘），
+  //    而是把裁切窗口 .wordwrap 的右边缘一路收进来 —— 纯尺寸变化，一定重排重绘
+  void word.offsetWidth;                       // 强制布局，拿到的才是真实宽度
   var r = word.getBoundingClientRect();
-  var wW  = r.width  || 260;
+  var wW  = r.width  || word.offsetWidth || 260;
   var wL  = r.width  ? r.left  : (window.innerWidth / 2 - wW / 2);
   var wR  = r.width  ? r.right : (window.innerWidth / 2 + wW / 2);
   scan.style.height = Math.max(Math.round((r.height || 120) * .94), 54) + 'px';
 
   var ease = 'cubic-bezier(.4,0,.35,1)';
+  var scanAnim = null, wipeAnim = null;
 
-  scan.animate([
-    { transform: 'translate(' + wR + 'px,-50%)', opacity: 0 },
-    { opacity: 1, offset: .06 },
-    { opacity: 1, offset: .94 },
-    { transform: 'translate(' + wL + 'px,-50%)', opacity: 0 }
-  ], { duration: SCAN_DUR, delay: T_SCAN, fill: 'forwards', easing: ease });
+  // 扫之前 40ms 才动手：前面长字时把 overflow 放开了让辉光透出，这里收回裁切，
+  // 并把之前的高度 / 闪烁动画落成内联样式（forward 填充会盖掉内联值）
+  timers.push(setTimeout(function () {
+    try { ww.getAnimations().forEach(function (a) { a.cancel(); }); } catch (e) {}
+    ww.style.overflow = 'hidden';
+    ww.style.filter = 'drop-shadow(0 0 22px rgba(139,92,246,.35))';
+    ww.style.opacity = '1';
+    ww.style.height = Math.round((r.height || 120) + 90) + 'px';   // 上下留出辉光，只让右边裁
+    ww.style.left = wL + 'px';                                     // 左边钉死
+    ww.style.transform = 'translate(0,-50%)';
+    ww.style.width = wW + 'px';
+    ww.style.justifyContent = 'flex-start';                        // 内容不再居中，右边才是一刀切
+    word.style.flex = '0 0 auto';
 
-  // 切口与竖线同延迟、同时长、同曲线，绝不落后
-  word.animate([
-    { clipPath: 'inset(0 0px 0 0)' },
-    { clipPath: 'inset(0 ' + wW + 'px 0 0)' }
-  ], { duration: SCAN_DUR, delay: T_SCAN, fill: 'forwards', easing: ease });
+    scanAnim = scan.animate([
+      { transform: 'translate(' + wR + 'px,-50%)', opacity: 0 },
+      { opacity: 1, offset: .06 },
+      { opacity: 1, offset: .94 },
+      { transform: 'translate(' + wL + 'px,-50%)', opacity: 0 }
+    ], { duration: SCAN_DUR, fill: 'forwards', easing: ease });
+
+    // 窗口收缩与竖线同时长、同曲线，线的边缘永远压在字的切口上
+    wipeAnim = ww.animate([
+      { width: wW + 'px' },
+      { width: '0px' }
+    ], { duration: SCAN_DUR, fill: 'forwards', easing: ease });
+  }, T_SCAN - 40));
+
+  // 兜底：后台标签 / 动画被节流时，到点也一定把字擦干净，不能留个完整的 zxll 进主页
+  timers.push(setTimeout(function () {
+    try { if (wipeAnim) wipeAnim.cancel(); if (scanAnim) scanAnim.cancel(); } catch (e) {}
+    ww.style.overflow = 'hidden';
+    ww.style.width = '0px';
+    word.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+    scan.style.opacity = 0;
+  }, T_SCAN + SCAN_DUR));
 
   // ⑦ 揭开遮罩，主页带一点模糊浮上来
   timers.push(setTimeout(function () {
