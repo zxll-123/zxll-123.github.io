@@ -344,6 +344,9 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
 @media (min-width:860px){
   .works .proj-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px;max-width:760px}
 }
+@media (min-width:1180px){
+  .works .proj-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;max-width:1100px}
+}
 .works a.proj{text-decoration:none;color:inherit}
 .works .proj.t3 .proj-thumb{height:210px;background:radial-gradient(circle at 50% 126%,rgba(226,64,40,.5),transparent 64%)}
 .works .proj.t3 .proj-thumb img{width:112px;position:relative;z-index:1;filter:drop-shadow(0 16px 26px rgba(0,0,0,.6))}
@@ -405,6 +408,11 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
 .works .proj.t5 .proj-thumb svg{width:118px;height:auto;position:relative;z-index:1;
   filter:drop-shadow(0 16px 26px rgba(0,0,0,.6));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
 .works .proj.t5:hover .proj-thumb svg{transform:translateY(-3px) rotate(-3deg)}
+/* PART 3：贪吃蛇 */
+.works .proj.t6 .proj-thumb{height:210px;background:radial-gradient(circle at 50% 126%,rgba(52,211,153,.4),transparent 64%)}
+.works .proj.t6 .proj-thumb svg{width:126px;height:auto;position:relative;z-index:1;
+  filter:drop-shadow(0 16px 26px rgba(0,0,0,.6));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.works .proj.t6:hover .proj-thumb svg{transform:translateY(-3px) rotate(2deg)}
 .proj-thumb{
   height:132px;position:relative;overflow:hidden;
   border-bottom:1px solid var(--line-soft);
@@ -672,6 +680,37 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
             <div class="proj-body">
               <div class="proj-head">
                 <h3>无语鸭子</h3>
+              </div>
+            </div>
+          </a>
+        </div>
+        <div class="part" data-reveal>
+          <div class="part-label">PART 3</div>
+          <a class="proj t6" href="snake/" target="_blank" rel="noopener">
+            <div class="proj-thumb">
+              <svg class="snake-mark" viewBox="0 0 240 200" aria-hidden="true">
+                <defs>
+                  <linearGradient id="sg" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0" stop-color="#4f46e5"/>
+                    <stop offset=".5" stop-color="#22d3ee"/>
+                    <stop offset="1" stop-color="#5eead4"/>
+                  </linearGradient>
+                </defs>
+                <path d="M26 168h74a34 34 0 0 0 0-68H86a30 30 0 0 1 0-60h58"
+                      fill="none" stroke="url(#sg)" stroke-width="27"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="168" cy="40" r="22" fill="#7cf3e0"/>
+                <circle cx="176" cy="33" r="4.6" fill="#06121c"/>
+                <circle cx="158" cy="33" r="4.6" fill="#06121c"/>
+                <path d="M190 44h13m0 0-5-4m5 4-5 4" stroke="#f472b6" stroke-width="4"
+                      stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                <circle cx="206" cy="150" r="15" fill="#f472b6"/>
+                <circle cx="201" cy="144" r="4" fill="rgba(255,255,255,.8)"/>
+              </svg>
+            </div>
+            <div class="proj-body">
+              <div class="proj-head">
+                <h3>贪吃蛇</h3>
               </div>
             </div>
           </a>
