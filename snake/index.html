@@ -273,6 +273,7 @@
 
   function reset() {
     auto = false;
+    plan = null;
     overEl.classList.remove('win');
     if (tagEl) tagEl.textContent = 'PART 3';
     queue = [];
@@ -317,7 +318,12 @@
         try { localStorage.setItem('snake_best', String(best)); } catch (e) {}
       }
       stepMs = Math.max(88, 150 - Math.floor(score / 3) * 7);
-      if (!auto) food = spawn();                // 作弊模式下吃的那格就是下一格，不重新随机
+      if (auto && plan) {                       // 作弊：换上计划里下一颗豆
+        plan.eat++;
+        food = plan.foods[plan.eat] || null;
+      } else if (!auto) {
+        food = spawn();
+      }
       if (snake.length >= N * N) return win();
     } else {
       snake.pop();
@@ -579,42 +585,65 @@
     return o;                                   // 400 格，正好绕成一圈
   })();
 
-  var ci = 0;                                   // 蛇头此刻在环上的第几格
   var CIDX = (function () {
     var a = new Int16Array(N * N);
     for (var i = 0; i < CYC.length; i++) a[CYC[i].y * N + CYC[i].x] = i;
     return a;
   })();
 
-  // 沿环一格一格走，把“吃的”放在下一格，于是每走一步就长一节，直到铺满
+  // 先把整局算出来：蛇沿环走，豆子落在前方 4~20 格的空格里，
+  // 它得真的走过去吃掉，一颗一颗长，直到 400 格铺满
+  var CHEAT_MIN = 4, CHEAT_MAX = 20, plan = null;
+
+  function buildPlan() {
+    var M = N * N, h = snake[0];
+    var i0 = CIDX[h.y * N + h.x], arc = snake.length >= 2;
+    for (var k = 1; arc && k < snake.length; k++) {
+      var p = CYC[(i0 - k + M) % M];
+      if (snake[k].x !== p.x || snake[k].y !== p.y) arc = false;
+    }
+    if (!arc) return null;
+    var ci = i0, len = snake.length, dirs = [], foods = [];
+    while (len < M) {
+      var room = M - len;                       // 前方空格数
+      if (room < 1) return null;
+      var ahead = CHEAT_MIN + Math.floor(Math.random() * (CHEAT_MAX - CHEAT_MIN + 1));
+      if (ahead > room) ahead = room;
+      for (var s = 1; s <= ahead; s++) {
+        var a = CYC[(ci + s - 1) % M], b = CYC[(ci + s) % M];
+        dirs.push([b.x - a.x, b.y - a.y]);
+      }
+      ci = (ci + ahead) % M;
+      foods.push({ x: CYC[ci].x, y: CYC[ci].y });
+      len++;
+    }
+    return { dirs: dirs, foods: foods, i: 0, eat: 0 };
+  }
+
   function autoStep() {
-    var nx = CYC[(ci + 1) % (N * N)];
-    dir = { x: nx.x - snake[0].x, y: nx.y - snake[0].y };
-    ci = (ci + 1) % (N * N);
-    food = { x: nx.x, y: nx.y };
+    if (!plan || plan.i >= plan.dirs.length) return;
+    var d = plan.dirs[plan.i++];
+    dir = { x: d[0], y: d[1] };
   }
 
   function startCheat() {
-    var M = N * N, h = snake[0];
-    var i0 = CIDX[h.y * N + h.x], onRing = snake.length >= 2;
-    // 蛇如果本来就从尾巴到头连在环上，直接接着跑，不用瞬移
-    for (var k = 1; onRing && k < snake.length; k++) {
-      var p = CYC[(i0 - k + M) % M];
-      if (snake[k].x !== p.x || snake[k].y !== p.y) onRing = false;
-    }
-    if (!onRing) {
-      snake = [{ x: CYC[2].x, y: CYC[2].y }, { x: CYC[1].x, y: CYC[1].y }, { x: CYC[0].x, y: CYC[0].y }];
-      i0 = 2;
-    }
-    ci = i0;
-    auto = true;
+    auto = false;
     queue = [];
-    score = snake.length - 3;
-    scoreEl.textContent = score;
+    plan = null;
+    snake = [{ x: 9, y: 10 }, { x: 8, y: 10 }, { x: 7, y: 10 }];   // 初始三节本来就躺在环上
+    dir = { x: 1, y: 0 };
+    score = 0; scoreEl.textContent = '0';
     acc = 0; last = 0;
-    var next = CYC[(ci + 1) % M];
-    dir = { x: next.x - snake[0].x, y: next.y - snake[0].y };
-    food = { x: next.x, y: next.y };
+    plan = buildPlan();
+    if (!plan) {                                // 万一对不上，就先对齐到环的首段
+      snake = [{ x: CYC[2].x, y: CYC[2].y }, { x: CYC[1].x, y: CYC[1].y }, { x: CYC[0].x, y: CYC[0].y }];
+      dir = { x: CYC[1].x - CYC[0].x, y: CYC[1].y - CYC[0].y };
+      plan = buildPlan();
+    }
+    plan.i = 0; plan.eat = 0;
+    food = plan.foods[0];
+    autoSpeed = Math.max(3, Math.min(11, Math.round(27000 / plan.dirs.length)));
+    auto = true;
     state = 'run';
     overEl.classList.remove('on');
     if (tagEl) tagEl.textContent = 'PART 3 · CHEAT';
