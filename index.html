@@ -16,6 +16,10 @@
    其余情况才盖这层动画 */
 (function () {
   try {
+    /* 已登录状态先落到 html 上，避免首屏闪一下 zxll 再变欢迎语 */
+    if (localStorage.getItem('zxll_login')) document.documentElement.classList.add('logged');
+  } catch (e) {}
+  try {
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (location.hash) return;
 
@@ -526,6 +530,71 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ============ 登录 ============ */
+.nav-login{
+  margin-left:2px;padding:7px 15px;border-radius:999px;font-size:13.5px;font-weight:600;
+  font-family:inherit;cursor:pointer;
+  color:#cfe9f5;border:1px solid rgba(34,211,238,.3);background:rgba(34,211,238,.07);
+  transition:color .2s,background .25s,border-color .25s,box-shadow .25s;white-space:nowrap
+}
+.nav-login:hover{color:#fff;background:rgba(34,211,238,.14);border-color:rgba(34,211,238,.55);
+  box-shadow:0 0 24px -8px rgba(34,211,238,.7)}
+.nav-login.on{color:#08090e;background:var(--grad);border-color:transparent;
+  box-shadow:0 8px 24px -12px rgba(139,92,246,.9)}
+.nav-login.m{display:none}
+
+.login{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:24px;
+  background:rgba(4,5,9,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  opacity:0;transition:opacity .3s ease}
+.login.open{display:flex}
+.login.in{opacity:1}
+.login-box{width:min(384px,100%);position:relative;border-radius:18px;padding:26px 24px 22px;
+  border:1px solid var(--line);background:linear-gradient(165deg,rgba(18,22,32,.98),rgba(9,11,17,.99));
+  box-shadow:0 40px 90px -40px #000,0 0 0 1px rgba(139,92,246,.08),inset 0 1px 0 rgba(255,255,255,.05);
+  transform:translateY(12px) scale(.985);transition:transform .42s cubic-bezier(.2,.8,.2,1)}
+.login.in .login-box{transform:none}
+.login.shake .login-box{animation:lgShake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes lgShake{0%,100%{transform:translateX(0)}18%{transform:translateX(-7px)}38%{transform:translateX(6px)}58%{transform:translateX(-4px)}78%{transform:translateX(2px)}}
+.login-box h3{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.login-sub{font-family:var(--mono);font-size:10.5px;letter-spacing:.3em;color:var(--dim);margin:7px 0 20px}
+.lg-f{display:block;margin:0 0 13px}
+.lg-f span{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;letter-spacing:.02em}
+.lg-f input{width:100%;padding:11px 13px;border-radius:11px;font-family:var(--mono);font-size:13.5px;
+  color:var(--txt);background:rgba(255,255,255,.035);border:1px solid var(--line);outline:0;
+  transition:border-color .2s,background .2s,box-shadow .2s}
+.lg-f input::placeholder{color:#4d5464}
+.lg-f input:focus{border-color:rgba(34,211,238,.55);background:rgba(34,211,238,.05);
+  box-shadow:0 0 0 3px rgba(34,211,238,.09)}
+.lg-err{margin:-3px 0 12px;font-size:12.5px;color:#fca5a5;opacity:0;transition:opacity .25s}
+.lg-err.show{opacity:1}
+.lg-act{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+
+/* 登录后的欢迎语：隐形 → 由淡到深，一行一行浮现 */
+.hero-welcome{display:none;margin:0 0 34px;text-align:center}
+html.logged .hero h1,html.logged .hero-actions{display:none}
+html.logged .hero-welcome{display:block}
+.hero-welcome .wl{display:block;opacity:0}
+.hero-welcome .wl-u{
+  font-size:clamp(38px,5.4vw,66px);line-height:1.12;font-weight:800;letter-spacing:-.03em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent
+}
+.hero-welcome .wl-greet{
+  margin-top:12px;font-size:clamp(17px,2vw,22px);font-weight:600;
+  letter-spacing:.42em;text-indent:.42em;color:#9fb3c6
+}
+.hero-welcome.in .wl-u{animation:wlInU 1.6s cubic-bezier(.16,.84,.24,1) .18s both}
+.hero-welcome.in .wl-greet{animation:wlInG 1.6s cubic-bezier(.16,.84,.24,1) 1.06s both}
+@keyframes wlInU{
+  0%{opacity:0;filter:blur(15px) drop-shadow(0 0 26px rgba(139,92,246,0));transform:translateY(12px) scale(.99)}
+  55%{opacity:.4;filter:blur(7px) drop-shadow(0 0 18px rgba(139,92,246,.12))}
+  100%{opacity:1;filter:blur(0) drop-shadow(0 0 26px rgba(139,92,246,.3));transform:none}
+}
+@keyframes wlInG{
+  0%{opacity:0;filter:blur(12px);transform:translateY(10px);color:#2a3542}
+  55%{opacity:.45;filter:blur(5px);color:#6f8497}
+  100%{opacity:1;filter:blur(0);transform:none;color:#9fb3c6}
+}
+
 /* ============ 响应式 ============ */
 @media (max-width:1080px){
   .stack-grid{grid-template-columns:repeat(2,1fr)}
@@ -536,6 +605,7 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 @media (max-width:860px){
   .nav-links{display:none}
   .nav-cta .btn-ghost{display:none}
+  .nav-login.m{display:inline-flex;margin-right:2px;padding:6px 13px;font-size:13px}
   .burger{display:flex}
   .proj-grid{grid-template-columns:1fr}
   .posts a{grid-template-columns:1fr;gap:6px}
@@ -601,8 +671,10 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     <nav class="nav-links" aria-label="主导航">
       <a href="choujiang/" target="_blank" rel="noopener">抽奖</a>
       <a href="#contact">联系</a>
+      <button class="nav-login" data-login type="button">登录</button>
     </nav>
     <div class="nav-cta">
+      <button class="nav-login m" data-login type="button">登录</button>
       <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="drawer">
         <span></span><span></span><span></span>
       </button>
@@ -611,6 +683,26 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 </header>
 <div class="drawer" id="drawer">
   <a href="#contact">联系</a>
+  <button class="nav-login m" data-login type="button" style="align-self:flex-start;margin-top:12px">登录</button>
+</div>
+
+<!-- ===== 登录弹层 ===== -->
+<div class="login" id="login" aria-hidden="true">
+  <div class="login-box" role="dialog" aria-modal="true" aria-labelledby="lgTitle">
+    <h3 id="lgTitle">登录</h3>
+    <div class="login-sub">SIGN IN</div>
+    <label class="lg-f"><span>用户名</span>
+      <input id="lgUser" type="text" autocomplete="username" spellcheck="false" placeholder="username">
+    </label>
+    <label class="lg-f"><span>密码</span>
+      <input id="lgPass" type="password" autocomplete="current-password" placeholder="password">
+    </label>
+    <div class="lg-err" id="lgErr">用户名或密码不对</div>
+    <div class="lg-act">
+      <button class="btn btn-ghost btn-sm" id="lgCancel" type="button">取消</button>
+      <button class="btn btn-primary btn-sm" id="lgOk" type="button">确定</button>
+    </div>
+  </div>
 </div>
 
 <main id="main">
@@ -619,6 +711,10 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   <section class="hero" id="home">
     <div class="wrap hero-grid">
       <div class="hero-copy">
+        <div class="hero-welcome" aria-live="polite">
+          <span class="wl wl-u" id="welUser">zxll</span>
+          <span class="wl wl-greet">欢迎您</span>
+        </div>
         <h1><span class="grad-text">zxll</span></h1>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#contact">
@@ -1492,6 +1588,135 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 })();
 </script>
 <script src="/hit.js" async></script>
+<script>
+/* ===== 登录：正确后隐藏首屏 zxll 与「联系我」，换成欢迎语（隐形→显影） ===== */
+(function () {
+  var root = document.documentElement;
+  var USER = 'zxll', PASS = 'zxll666', KEY = 'zxll_login';
+
+  var modal  = document.getElementById('login');
+  var iu     = document.getElementById('lgUser');
+  var ip     = document.getElementById('lgPass');
+  var err    = document.getElementById('lgErr');
+  var cancel = document.getElementById('lgCancel');
+  var ok     = document.getElementById('lgOk');
+  var wel    = document.querySelector('.hero-welcome');
+  var btns   = [].slice.call(document.querySelectorAll('[data-login]'));
+  if (!modal || !iu || !ip) return;
+
+  function paint(user) {
+    btns.forEach(function (b) {
+      b.textContent = user ? '退出' : '登录';
+      b.classList.toggle('on', !!user);
+    });
+    if (wel) {
+      var u = wel.querySelector('.wl-u');
+      if (u && user) u.textContent = user;
+    }
+  }
+
+  function fadeWelcome() {
+    if (!wel) return;
+    wel.classList.remove('in');
+    void wel.offsetWidth;
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { wel.classList.add('in'); });
+    });
+  }
+
+  function enter(user, animate) {
+    root.classList.add('logged');
+    paint(user);
+    if (animate) fadeWelcome();
+    else if (wel) wel.classList.add('in');
+  }
+
+  function leave() {
+    root.classList.remove('logged');
+    if (wel) wel.classList.remove('in');
+    paint('');
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  }
+
+  /* 开场：恢复上次登录；等入场动画走完再让欢迎语显影，别被动画盖住 */
+  function afterIntro(cb) {
+    if (!root.classList.contains('intro-run')) { cb(); return; }
+    var iv = setInterval(function () {
+      if (!root.classList.contains('intro-run')) {
+        clearInterval(iv);
+        setTimeout(cb, 240);
+      }
+    }, 120);
+  }
+
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved) {
+    enter(saved, false);
+    if (wel) wel.classList.remove('in');
+    afterIntro(fadeWelcome);
+  } else {
+    root.classList.remove('logged');
+    paint('');
+  }
+
+  /* —— 弹层开关 —— */
+  var closing = null;
+  function openModal() {
+    clearTimeout(closing);
+    err.classList.remove('show');
+    ip.value = '';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function () { modal.classList.add('in'); });
+    setTimeout(function () { iu.focus(); }, 140);
+  }
+  function closeModal() {
+    modal.classList.remove('in', 'shake');
+    modal.setAttribute('aria-hidden', 'true');
+    closing = setTimeout(function () {
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+    }, 320);
+  }
+
+  function submit() {
+    var u = (iu.value || '').trim();
+    var p = ip.value || '';
+    if (u === USER && p === PASS) {
+      try { localStorage.setItem(KEY, u); } catch (e) {}
+      closeModal();
+      enter(u, true);
+    } else {
+      err.classList.add('show');
+      modal.classList.remove('shake');
+      void modal.offsetWidth;
+      modal.classList.add('shake');
+      ip.value = '';
+      ip.focus();
+    }
+  }
+
+  btns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (root.classList.contains('logged')) leave();
+      else openModal();
+    });
+  });
+  ok.addEventListener('click', submit);
+  cancel.addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  [iu, ip].forEach(function (el) {
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+  });
+})();
+</script>
 <script>
 (function(){
   if (/[?&]nointro=1/.test(location.search)) {
