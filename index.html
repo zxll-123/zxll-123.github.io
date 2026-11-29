@@ -1164,15 +1164,16 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     [1210, 1,    1    ],
     [2500, 1,    1    ]
   ];
+  var BL = Math.max(BLINK_DUR, tab[tab.length - 1][0]);   // 以表格里最后一格为准，保证 offset ≤ 1
   var frames = tab.map(function (r, i) {
     var nx = tab[i + 1];
     // 往下掉用 steps(1)：瞬间断；往上回用缓动：灯丝要热一下
     var ease = nx && nx[1] < r[1] - .01 ? 'steps(1, end)' : 'cubic-bezier(.25,.75,.3,1)';
-    return { offset: +(r[0] / BLINK_DUR).toFixed(4), opacity: r[1], filter: GLOW + ' brightness(' + r[2] + ')', easing: ease };
+    return { offset: +(r[0] / BL).toFixed(4), opacity: r[1], filter: GLOW + ' brightness(' + r[2] + ')', easing: ease };
   });
-  var dips = [100 / BLINK_DUR, 300 / BLINK_DUR, 1072 / BLINK_DUR];   // 真正“断电”的三处，对着漏电爆点
+  var dips = [100 / BL, 300 / BL, 1072 / BL];   // 真正“断电”的三处，对着漏电爆点
 
-  ww.animate(frames, { duration: BLINK_DUR, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
+  ww.animate(frames, { duration: BL, delay: T_BLINK, fill: 'forwards', easing: 'linear' });
 
   // ⑥-2 漏电：canvas 粒子做真实电火花 —— 白热核心 + 拖尾 + 重力下坠 + 燃烧不稳的明暗
   var cv = document.createElement('canvas');
@@ -1313,11 +1314,11 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   dips.forEach(function (dd, i) {
     var big = (i === dips.length - 1) ? 1.35 : 1;             // 最后那一灭最狠
-    timers.push(setTimeout(function () { burst(big); }, T_BLINK + dd * BLINK_DUR));
+    timers.push(setTimeout(function () { burst(big); }, T_BLINK + dd * BL));
     // 暗下去之后再补一小撮，像余电还在漏
     if (Math.random() < .5) {
       timers.push(setTimeout(function () { burst(.2 + Math.random() * .25); },
-        T_BLINK + dd * BLINK_DUR + 110 + Math.random() * 240));
+        T_BLINK + dd * BL + 110 + Math.random() * 240));
     }
   });
 
