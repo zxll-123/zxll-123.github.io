@@ -542,6 +542,15 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 .nav-login.on{color:#08090e;background:var(--grad);border-color:transparent;
   box-shadow:0 8px 24px -12px rgba(139,92,246,.9)}
 .nav-login.m{display:none}
+.nav-pw{
+  display:none;margin-left:2px;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:600;
+  font-family:inherit;cursor:pointer;white-space:nowrap;color:var(--muted);
+  border:1px solid var(--line);background:rgba(255,255,255,.03);
+  transition:color .2s,background .25s,border-color .25s
+}
+.nav-pw:hover{color:var(--txt);background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.24)}
+html.logged .nav-pw{display:inline-flex}
+html.logged .nav-pw.m{display:none}
 
 .login{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:24px;
   background:rgba(4,5,9,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
@@ -606,6 +615,7 @@ html.logged .hero-welcome{display:block}
   .nav-links{display:none}
   .nav-cta .btn-ghost{display:none}
   .nav-login.m{display:inline-flex;margin-right:2px;padding:6px 13px;font-size:13px}
+  html.logged .nav-pw.m{display:inline-flex;margin-right:2px;padding:6px 11px;font-size:12.5px}
   .burger{display:flex}
   .proj-grid{grid-template-columns:1fr}
   .posts a{grid-template-columns:1fr;gap:6px}
@@ -671,9 +681,11 @@ html.logged .hero-welcome{display:block}
     <nav class="nav-links" aria-label="主导航">
       <a href="choujiang/" target="_blank" rel="noopener">抽奖</a>
       <a href="#contact">联系</a>
+      <button class="nav-pw" data-pw type="button">更改密码</button>
       <button class="nav-login" data-login type="button">登录</button>
     </nav>
     <div class="nav-cta">
+      <button class="nav-pw m" data-pw type="button">更改密码</button>
       <button class="nav-login m" data-login type="button">登录</button>
       <button class="burger" id="burger" aria-label="打开菜单" aria-expanded="false" aria-controls="drawer">
         <span></span><span></span><span></span>
@@ -683,6 +695,7 @@ html.logged .hero-welcome{display:block}
 </header>
 <div class="drawer" id="drawer">
   <a href="#contact">联系</a>
+  <button class="nav-pw m" data-pw type="button" style="align-self:flex-start;margin-top:12px">更改密码</button>
   <button class="nav-login m" data-login type="button" style="align-self:flex-start;margin-top:12px">登录</button>
 </div>
 
@@ -701,6 +714,25 @@ html.logged .hero-welcome{display:block}
     <div class="lg-act">
       <button class="btn btn-ghost btn-sm" id="lgCancel" type="button">取消</button>
       <button class="btn btn-primary btn-sm" id="lgOk" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 更改密码弹层 ===== -->
+<div class="login" id="pwdlg" aria-hidden="true">
+  <div class="login-box" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <h3 id="pwTitle">更改密码</h3>
+    <div class="login-sub" id="pwSub">NEW PASSWORD</div>
+    <label class="lg-f"><span>新密码</span>
+      <input id="pwNew" type="password" autocomplete="new-password" placeholder="new password">
+    </label>
+    <label class="lg-f"><span>确认新密码</span>
+      <input id="pwNew2" type="password" autocomplete="new-password" placeholder="repeat password">
+    </label>
+    <div class="lg-err" id="pwErr"></div>
+    <div class="lg-act">
+      <button class="btn btn-ghost btn-sm" id="pwCancel" type="button">取消</button>
+      <button class="btn btn-primary btn-sm" id="pwOk" type="button">确定</button>
     </div>
   </div>
 </div>
@@ -1589,10 +1621,11 @@ html.logged .hero-welcome{display:block}
 </script>
 <script src="/hit.js" async></script>
 <script>
-/* ===== 登录：正确后隐藏首屏 zxll 与「联系我」，换成欢迎语（隐形→显影） ===== */
+/* ===== 登录：正确后隐藏首屏 zxll 与「联系我」，换成欢迎语（隐形→显影）；支持改密码 ===== */
 (function () {
   var root = document.documentElement;
-  var USER = 'zxll', PASS = 'zxll666', KEY = 'zxll_login';
+  var KEY = 'zxll_login', PWKEY = 'zxll_pw';
+  var ACCOUNTS = { zxll: 'zxll666', rxss: '123456' };
 
   var modal  = document.getElementById('login');
   var iu     = document.getElementById('lgUser');
@@ -1602,7 +1635,45 @@ html.logged .hero-welcome{display:block}
   var ok     = document.getElementById('lgOk');
   var wel    = document.querySelector('.hero-welcome');
   var btns   = [].slice.call(document.querySelectorAll('[data-login]'));
+  var pwBtns = [].slice.call(document.querySelectorAll('[data-pw]'));
+  var pwd    = document.getElementById('pwdlg');
+  var pn     = document.getElementById('pwNew');
+  var pn2    = document.getElementById('pwNew2');
+  var pErr   = document.getElementById('pwErr');
+  var pSub   = document.getElementById('pwSub');
+  var pOk    = document.getElementById('pwOk');
+  var pCancel= document.getElementById('pwCancel');
   if (!modal || !iu || !ip) return;
+
+  /* —— 账号表：默认密码 + 本地改过的密码（改过后一直生效） —— */
+  function pwMap() {
+    var m = {}, k;
+    for (k in ACCOUNTS) if (Object.prototype.hasOwnProperty.call(ACCOUNTS, k)) m[k] = ACCOUNTS[k];
+    try {
+      var saved = JSON.parse(localStorage.getItem(PWKEY) || '{}');
+      for (k in saved) {
+        if (Object.prototype.hasOwnProperty.call(m, k) && typeof saved[k] === 'string' && saved[k]) m[k] = saved[k];
+      }
+    } catch (e) {}
+    return m;
+  }
+  function savePw(user, p) {
+    var all = {};
+    try { all = JSON.parse(localStorage.getItem(PWKEY) || '{}') || {}; } catch (e) { all = {}; }
+    all[user] = p;
+    try { localStorage.setItem(PWKEY, JSON.stringify(all)); } catch (e) {}
+  }
+
+  var tEl = document.getElementById('toast'), tTimer = null;
+  function toast(msg) {
+    if (!tEl) return;
+    tEl.textContent = msg;
+    tEl.classList.add('show');
+    clearTimeout(tTimer);
+    tTimer = setTimeout(function () { tEl.classList.remove('show'); }, 2600);
+  }
+
+  var me = null;
 
   function paint(user) {
     btns.forEach(function (b) {
@@ -1625,6 +1696,7 @@ html.logged .hero-welcome{display:block}
   }
 
   function enter(user, animate) {
+    me = user;
     root.classList.add('logged');
     paint(user);
     if (animate) fadeWelcome();
@@ -1632,6 +1704,8 @@ html.logged .hero-welcome{display:block}
   }
 
   function leave() {
+    me = null;
+    if (pwd && pwd.classList.contains('open')) closePw();
     root.classList.remove('logged');
     if (wel) wel.classList.remove('in');
     paint('');
@@ -1651,7 +1725,7 @@ html.logged .hero-welcome{display:block}
 
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  if (saved) {
+  if (saved && Object.prototype.hasOwnProperty.call(ACCOUNTS, saved)) {
     enter(saved, false);
     if (wel) wel.classList.remove('in');
     afterIntro(fadeWelcome);
@@ -1660,17 +1734,18 @@ html.logged .hero-welcome{display:block}
     paint('');
   }
 
-  /* —— 弹层开关 —— */
+  /* —— 登录弹层 —— */
   var closing = null;
   function openModal() {
     clearTimeout(closing);
     err.classList.remove('show');
     ip.value = '';
+    if (me) iu.value = me;
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
     requestAnimationFrame(function () { modal.classList.add('in'); });
-    setTimeout(function () { iu.focus(); }, 140);
+    setTimeout(function () { (iu.value ? ip : iu).focus(); }, 140);
   }
   function closeModal() {
     modal.classList.remove('in', 'shake');
@@ -1684,7 +1759,8 @@ html.logged .hero-welcome{display:block}
   function submit() {
     var u = (iu.value || '').trim();
     var p = ip.value || '';
-    if (u === USER && p === PASS) {
+    var map = pwMap();
+    if (Object.prototype.hasOwnProperty.call(map, u) && map[u] === p) {
       try { localStorage.setItem(KEY, u); } catch (e) {}
       closeModal();
       enter(u, true);
@@ -1698,12 +1774,58 @@ html.logged .hero-welcome{display:block}
     }
   }
 
+  /* —— 更改密码弹层 —— */
+  var pClosing = null;
+  function openPw() {
+    if (!pwd) return;
+    if (!me) { openModal(); return; }
+    clearTimeout(pClosing);
+    pErr.classList.remove('show');
+    pn.value = '';
+    pn2.value = '';
+    if (pSub) pSub.textContent = 'NEW PASSWORD · ' + me;
+    pwd.classList.add('open');
+    pwd.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function () { pwd.classList.add('in'); });
+    setTimeout(function () { pn.focus(); }, 140);
+  }
+  function closePw() {
+    if (!pwd) return;
+    pwd.classList.remove('in', 'shake');
+    pwd.setAttribute('aria-hidden', 'true');
+    clearTimeout(pClosing);
+    pClosing = setTimeout(function () {
+      pwd.classList.remove('open');
+      document.body.style.overflow = '';
+    }, 320);
+  }
+  function pwFail(msg) {
+    pErr.textContent = msg;
+    pErr.classList.add('show');
+    pwd.classList.remove('shake');
+    void pwd.offsetWidth;
+    pwd.classList.add('shake');
+  }
+
+  function submitPw() {
+    if (!me) return;
+    var a = pn.value || '', b = pn2.value || '';
+    if (a.length < 4) { pwFail('新密码至少 4 位'); pn.focus(); return; }
+    if (a !== b) { pwFail('两次输入不一致'); pn2.value = ''; pn2.focus(); return; }
+    savePw(me, a);
+    closePw();
+    toast('密码已更改，下次登录请用新密码');
+  }
+
   btns.forEach(function (b) {
     b.addEventListener('click', function () {
       if (root.classList.contains('logged')) leave();
       else openModal();
     });
   });
+  pwBtns.forEach(function (b) { b.addEventListener('click', openPw); });
+
   ok.addEventListener('click', submit);
   cancel.addEventListener('click', closeModal);
   modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
@@ -1712,8 +1834,22 @@ html.logged .hero-welcome{display:block}
       if (e.key === 'Enter') { e.preventDefault(); submit(); }
     });
   });
+
+  if (pwd) {
+    pOk.addEventListener('click', submitPw);
+    pCancel.addEventListener('click', closePw);
+    pwd.addEventListener('click', function (e) { if (e.target === pwd) closePw(); });
+    [pn, pn2].forEach(function (el) {
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); submitPw(); }
+      });
+    });
+  }
+
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    if (e.key !== 'Escape') return;
+    if (pwd && pwd.classList.contains('open')) closePw();
+    else if (modal.classList.contains('open')) closeModal();
   });
 })();
 </script>
