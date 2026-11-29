@@ -400,17 +400,11 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
   transition:transform .32s cubic-bezier(.2,.8,.2,1),border-color .32s,box-shadow .32s
 }
 .proj:hover{transform:translateY(-5px);border-color:rgba(255,255,255,.2);box-shadow:0 30px 60px -34px rgba(0,0,0,.95)}
-/* 方块卡（PART 2）：正方，图标 + 名字居中 */
-.works .proj.square{
-  aspect-ratio:1/1; align-items:center; justify-content:center; gap:18px; padding:0;
-  background:
-    radial-gradient(circle at 50% 116%,rgba(251,191,36,.2),transparent 62%),
-    linear-gradient(170deg,rgba(255,255,255,.05),rgba(255,255,255,.012));
-}
-.works .proj.square .duck-mark{width:clamp(84px,22vw,104px);height:auto;display:block;
-  filter:drop-shadow(0 10px 22px rgba(0,0,0,.5));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
-.works .proj.square:hover .duck-mark{transform:translateY(-3px) rotate(-3deg)}
-.works .proj.square h3{font-size:19px;letter-spacing:.03em}
+/* PART 2：和抽奖卡同款卡面（缩略图 + 标题） */
+.works .proj.t5 .proj-thumb{height:210px;background:radial-gradient(circle at 50% 126%,rgba(251,191,36,.44),transparent 64%)}
+.works .proj.t5 .proj-thumb svg{width:118px;height:auto;position:relative;z-index:1;
+  filter:drop-shadow(0 16px 26px rgba(0,0,0,.6));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.works .proj.t5:hover .proj-thumb svg{transform:translateY(-3px) rotate(-3deg)}
 .proj-thumb{
   height:132px;position:relative;overflow:hidden;
   border-bottom:1px solid var(--line-soft);
@@ -655,22 +649,31 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
         </div>
         <div class="part" data-reveal>
           <div class="part-label">PART 2</div>
-          <a class="proj square" href="duck/" target="_blank" rel="noopener">
-            <svg class="duck-mark" viewBox="0 0 120 120" aria-hidden="true">
-              <circle cx="60" cy="64" r="40" fill="#ffe600"/>
-              <g fill="#0a0e17">
-                <rect x="33" y="47" width="15" height="6.4" rx="1"/>
-                <rect x="72" y="47" width="15" height="6.4" rx="1"/>
-                <rect x="71" y="22" width="5" height="13" rx="1"/>
-                <rect x="80" y="22" width="5" height="13" rx="1"/>
-                <rect x="89" y="22" width="5" height="13" rx="1"/>
-              </g>
-              <g fill="#ffa500">
-                <rect x="38" y="65" width="44" height="8" rx="1"/>
-                <rect x="38" y="76" width="44" height="8" rx="1"/>
-              </g>
-            </svg>
-            <h3>无语鸭子</h3>
+          <a class="proj t5" href="duck/" target="_blank" rel="noopener">
+            <div class="proj-thumb">
+              <svg class="duck-mark" viewBox="0 0 225 240" aria-hidden="true">
+                <circle cx="110" cy="122" r="100" fill="#ffff00"/>
+                <g stroke="#0a0c12" stroke-width="10" stroke-linecap="round" fill="none">
+                  <path d="M40 72h30"/>
+                  <path d="M136 72h30"/>
+                  <path d="M145 12v30"/>
+                  <path d="M165 12v40"/>
+                  <path d="M185 12v50"/>
+                </g>
+                <circle cx="70" cy="77" r="10" fill="#0a0c12"/>
+                <circle cx="135" cy="77" r="10" fill="#0a0c12"/>
+                <g fill="#ffa500">
+                  <rect x="48" y="121" width="106" height="21"/>
+                  <rect x="48" y="143" width="106" height="21"/>
+                </g>
+                <path d="M48 142h106" stroke="#0a0c12" stroke-width="1" fill="none"/>
+              </svg>
+            </div>
+            <div class="proj-body">
+              <div class="proj-head">
+                <h3>无语鸭子</h3>
+              </div>
+            </div>
           </a>
         </div>
       </div>

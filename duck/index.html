@@ -264,8 +264,8 @@
     ctx.save();
     ctx.translate(ox, oy);
     ctx.scale(k, -k);
-    ctx.lineCap = 'butt';
-    ctx.lineJoin = 'miter';
+    ctx.lineCap = 'round';     // turtle 默认笔帽就是圆的：眼睛两端、汗线两端都是圆头
+    ctx.lineJoin = 'round';
 
     var px = null, py = null, moving = false;
 
@@ -291,7 +291,7 @@
         ctx.moveTo(o.x1, o.y1);
         ctx.lineTo(x2, y2);
         ctx.strokeStyle = o.c;
-        ctx.lineWidth = Math.max(0.55, o.w);
+        ctx.lineWidth = Math.max(1, o.w);
         ctx.stroke();
         px = x2; py = y2; moving = p < 1;
       }
