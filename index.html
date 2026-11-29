@@ -107,12 +107,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   33%{transform:translate3d(28px,36px,0) scale(1.06)}
   66%{transform:translate3d(-24px,18px,0) scale(.96)}
 }
-.bg-water{
-  position:absolute;inset:0;width:100%;height:100%;
-  pointer-events:none;mix-blend-mode:screen;opacity:.42;
-  filter:blur(2.5px) saturate(1.15);
-  image-rendering:auto;
-}
 .bg-noise{
   position:absolute;inset:0;opacity:.035;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -590,7 +584,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   <div class="orb orb-a"></div>
   <div class="orb orb-b"></div>
   <div class="orb orb-c"></div>
-  <canvas class="bg-water" id="bgWater"></canvas>
   <div class="bg-noise"></div>
 </div>
 
@@ -1418,132 +1411,6 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' || e.key === 'Enter') end();
   }, { once: true });
-})();
-</script>
-<script>
-/* 背景水波：
-   手机——手指点/划，水面荡开一圈圈涟漪
-   电脑——鼠标划过，沿轨迹拖出一串小波纹（像手伸进水里拖过去） */
-(function () {
-  'use strict';
-  if (matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var cv = document.getElementById('bgWater');
-  if (!cv || !cv.getContext) return;
-  var ctx = cv.getContext('2d');
-  if (!ctx) return;
-
-  var W = 0, H = 0, dpr = 1, waves = [], raf = 0, running = false;
-  var lastX = -1e9, lastY = -1e9, touchMode = false;
-
-  function resize() {
-    dpr = Math.min(2, window.devicePixelRatio || 1);
-    W = window.innerWidth; H = window.innerHeight;
-    cv.width = Math.round(W * dpr);
-    cv.height = Math.round(H * dpr);
-    cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  /* 一滴落水：p 从 0→1 半径扩散、透明度衰减 */
-  function add(x, y, o) {
-    if (waves.length > 26) waves.shift();
-    waves.push({
-      x: x, y: y, t: performance.now(),
-      dur: o.dur, r0: o.r0, r1: o.r1, amp: o.amp, w: o.w,
-      rings: o.rings || 1, gap: o.gap || 0, ph: Math.random() * 6.283
-    });
-    if (!running) { running = true; raf = requestAnimationFrame(frame); }
-  }
-
-  /* 画一圈波：半径带一点点起伏，看起来才像水面而不是圆规画的 */
-  function ring(x, y, r, a, w, tint, phase) {
-    if (a <= 0.004 || r <= 0) return;
-    var N = 28, i, th, rr, wob = 0.035, ph = phase || 0;
-    ctx.beginPath();
-    for (i = 0; i <= N; i++) {
-      th = i / N * Math.PI * 2;
-      rr = r * (1 + wob * Math.sin(th * 3 + ph) + wob * 0.6 * Math.sin(th * 5 - ph * 1.7));
-      if (i === 0) ctx.moveTo(x + Math.cos(th) * rr, y + Math.sin(th) * rr);
-      else ctx.lineTo(x + Math.cos(th) * rr, y + Math.sin(th) * rr);
-    }
-    ctx.closePath();
-    /* 外层淡光 + 内层亮线，比 shadowBlur 便宜很多 */
-    ctx.lineWidth = w * 3.4;
-    ctx.strokeStyle = 'rgba(' + tint + ',' + (a * 0.14).toFixed(3) + ')';
-    ctx.stroke();
-    ctx.lineWidth = w;
-    ctx.strokeStyle = 'rgba(' + tint + ',' + a.toFixed(3) + ')';
-    ctx.stroke();
-  }
-
-  function frame() {
-    raf = 0;
-    var now = performance.now(), i, k, wv, p, e, rad, a, alive = 0;
-    ctx.clearRect(0, 0, W, H);
-    ctx.globalCompositeOperation = 'lighter';
-    
-    for (i = 0; i < waves.length; i++) {
-      wv = waves[i];
-      p = (now - wv.t) / wv.dur;
-      if (p >= 1) { waves.splice(i, 1); i--; continue; }
-      alive++;
-      /* 三层波前，越往外越淡，像一滴水荡开的同心圈 */
-      for (k = 0; k < wv.rings; k++) {
-        p = (now - wv.t - k * wv.gap) / wv.dur;
-        if (p <= 0) continue;
-        if (p > 1) break;
-        e = 1 - Math.pow(1 - p, 3);
-        rad = wv.r0 + (wv.r1 - wv.r0) * e;
-        a = wv.amp * Math.pow(1 - p, 1.6) * (k === 0 ? 1 : (k === 1 ? 0.45 : 0.22));
-        ring(wv.x, wv.y, rad, a, Math.max(0.5, wv.w * (1 - p * 0.45)),
-             k === 2 ? '168,150,255' : '138,238,255', wv.ph + p * 2.2 + k);
-      }
-    }
-    if (alive) raf = requestAnimationFrame(frame);
-    else { running = false; ctx.clearRect(0, 0, W, H); }
-  }
-
-  /* 沿轨迹连续落点，靠间距控制密度 */
-  function trail(x, y, step, o) {
-    var dx = x - lastX, dy = y - lastY;
-    var d = Math.sqrt(dx * dx + dy * dy);
-    if (d < step) return;
-    var n = Math.min(10, Math.floor(d / step));
-    for (var i = 1; i <= n; i++) {
-      add(lastX + dx * (i / n), lastY + dy * (i / n), o);
-    }
-    lastX = x; lastY = y;
-  }
-
-  /* 手机：按下 + 滑动 */
-  window.addEventListener('touchstart', function (e) {
-    if (!e.touches || !e.touches.length) return;
-    touchMode = true;
-    var t = e.touches[0];
-    lastX = t.clientX; lastY = t.clientY;
-    add(t.clientX, t.clientY, { dur: 2600, r0: 4, r1: 120, amp: 0.6, w: 1.6, rings: 3, gap: 320 });
-  }, { passive: true });
-
-  window.addEventListener('touchmove', function (e) {
-    if (!e.touches || !e.touches.length) return;
-    var t = e.touches[0];
-    trail(t.clientX, t.clientY, 30, { dur: 1300, r0: 2, r1: 52, amp: 0.68, w: 1.5, rings: 1 });
-  }, { passive: true });
-
-  /* 电脑：只保留“点一下荡一圈”，和手机点按完全一致，鼠标移动不出水痕 */
-  window.addEventListener('mousedown', function (e) {
-    if (touchMode) return;
-    add(e.clientX, e.clientY, { dur: 2600, r0: 4, r1: 120, amp: 0.6, w: 1.6, rings: 3, gap: 320 });
-  });
-
-  var rt = 0;
-  window.addEventListener('resize', function () {
-    clearTimeout(rt);
-    rt = setTimeout(function () { waves.length = 0; resize(); }, 200);
-  });
-
-  resize();
 })();
 </script>
 <script src="/hit.js" async></script>
