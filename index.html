@@ -1531,16 +1531,10 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     trail(t.clientX, t.clientY, 30, { dur: 1300, r0: 2, r1: 52, amp: 0.68, w: 1.5, rings: 1 });
   }, { passive: true });
 
-  /* 电脑：划过拖出水痕，按下是一整圈 */
-  window.addEventListener('mousemove', function (e) {
-    if (touchMode) return;
-    if (lastX < -1e8) { lastX = e.clientX; lastY = e.clientY; return; }
-    trail(e.clientX, e.clientY, 24, { dur: 1150, r0: 2, r1: 56, amp: 0.62, w: 1.5, rings: 1 });
-  }, { passive: true });
-
+  /* 电脑：只保留“点一下荡一圈”，和手机点按完全一致，鼠标移动不出水痕 */
   window.addEventListener('mousedown', function (e) {
     if (touchMode) return;
-    add(e.clientX, e.clientY, { dur: 2500, r0: 3, r1: 112, amp: 0.55, w: 1.5, rings: 3, gap: 300 });
+    add(e.clientX, e.clientY, { dur: 2600, r0: 4, r1: 120, amp: 0.6, w: 1.6, rings: 3, gap: 320 });
   });
 
   var rt = 0;
