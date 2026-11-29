@@ -73,9 +73,6 @@
     background:linear-gradient(100deg,#22d3ee,#8b5cf6 56%,#f472b6);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
-  @media (prefers-reduced-motion:reduce){
-    .word .l{opacity:1;transform:none;filter:none}
-  }
 </style>
 </head>
 <body>
@@ -106,7 +103,6 @@
   var gate = document.getElementById('gate');
   var word = document.getElementById('word');
   var letters = word.querySelectorAll('.l');
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var startBtn = document.getElementById('start');
   var paper = document.getElementById('paper');
 
@@ -117,7 +113,7 @@
     setTimeout(function () { gate.style.display = 'none'; }, 700);
   }
 
-  if (reduce || !letters.length || !letters[0].animate) {
+  if (!letters.length || !letters[0].animate) {
     letters.forEach(function (l) { l.style.opacity = 1; l.style.transform = 'none'; l.style.filter = 'none'; });
     setTimeout(reveal, 500);
     return;
@@ -176,10 +172,9 @@
   var paper = document.getElementById('paper');
   var startBtn = document.getElementById('start');
   var againBtn = document.getElementById('again');
-  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   var s = { x: 0, y: 0, h: 0, pen: true, pc: '#000000', fc: '#000000', pw: 1, pts: null };
-  var ops = [], total = 0, t0 = 0, raf = 0, running = false;
+  var ops = [], total = 0, raf = 0, running = false;
 
   function addPt() { if (s.pts) s.pts.push([s.x, s.y]); }
 
@@ -315,13 +310,20 @@
     }
   }
 
+  // 逐帧累加时间：每帧最多推进 50ms。
+  // 手机首帧延迟、切到后台再回来、或者省电模式把动画关掉，都不会让鸭子一下子整只蹦出来。
+  var curT = 0, lastT = 0;
+
   function frame(now) {
     if (!running) return;
-    var t = now - t0;
-    render(t);
-    if (t < total) raf = requestAnimationFrame(frame);
+    if (!lastT) lastT = now;
+    curT += Math.min(50, now - lastT);
+    lastT = now;
+    render(curT);
+    if (curT < total) raf = requestAnimationFrame(frame);
     else {
       running = false;
+      curT = total;
       render(total);
       againBtn.hidden = false;
       againBtn.classList.remove('fade');
@@ -330,10 +332,10 @@
 
   function play() {
     fit();
-    if (reduce) { render(total); againBtn.hidden = false; return; }
     cancelAnimationFrame(raf);
     running = true;
-    t0 = performance.now();
+    curT = 0; lastT = 0;
+    render(0);
     raf = requestAnimationFrame(frame);
   }
 
@@ -353,9 +355,8 @@
   });
 
   window.addEventListener('resize', function () {
-    if (running) return;
     fit();
-    render(running ? 0 : total);
+    if (!running) render(curT);
   });
 
   // 开场动画结束后先把空画纸摆好
