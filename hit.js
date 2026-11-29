@@ -6,6 +6,7 @@
   function pageKey() {
     var p = location.pathname;
     if (p.indexOf('/choujiang') === 0) return 'choujiang';
+    if (p.indexOf('/duck') === 0) return 'duck';
     if (p.indexOf('/admin') === 0) return null;   // 后台自己不算访问
     return 'home';
   }
