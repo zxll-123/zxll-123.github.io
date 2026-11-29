@@ -223,6 +223,10 @@ html.intro-out .pill,html.intro-out .hero h1,html.intro-out .hero-actions,html.i
 #intro .st{display:flex;align-items:center;gap:13px;width:min(318px,62vw);opacity:0}
 #intro .st .d{width:15px;height:15px;border-radius:50%;flex:0 0 auto;position:relative;
   background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#intro .st .d .ring{position:absolute;inset:-6px;border-radius:50%;opacity:0;
+  border:2px solid transparent;border-top-color:#8bf1ff;border-right-color:rgba(34,211,238,.85);
+  border-bottom-color:rgba(139,92,246,.55);
+  filter:drop-shadow(0 0 7px rgba(34,211,238,.9))}
 #intro .st .t{flex:1;font-size:15px;letter-spacing:.02em;color:rgba(196,212,240,.42)}
 #intro .st .ck{font-style:normal;font-size:13px;line-height:1;color:#22d3ee;opacity:0;
   transform:scale(.4);text-shadow:0 0 10px rgba(34,211,238,.95),0 0 22px rgba(34,211,238,.55)}
@@ -520,10 +524,10 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
   </div>
   <div class="steps">
     <div class="rail"></div>
-    <div class="st"><i class="d"></i><span class="t">步骤 1</span><em class="ck">✓</em></div>
-    <div class="st"><i class="d"></i><span class="t">步骤 2</span><em class="ck">✓</em></div>
-    <div class="st"><i class="d"></i><span class="t">步骤 3</span><em class="ck">✓</em></div>
-    <div class="st"><i class="d"></i><span class="t">步骤 4</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"><i class="ring"></i></i><span class="t">步骤 1</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"><i class="ring"></i></i><span class="t">步骤 2</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"><i class="ring"></i></i><span class="t">步骤 3</span><em class="ck">✓</em></div>
+    <div class="st"><i class="d"><i class="ring"></i></i><span class="t">步骤 4</span><em class="ck">✓</em></div>
   </div>
   <div class="beams"></div>
   <div class="wordwrap"><div class="word"><span>z</span><span>x</span><span>l</span><span>l</span></div></div>
@@ -898,16 +902,17 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
 
   // —— 时间轴（毫秒）——
   var T_HUD   = 0,    HUD_DUR  = 460;     // 加载区浮出
-  var T_FILL  = 260,  FILL_DUR = 2200;    // 进度条走走停停
-  var T_FLASH = 2490;                     // 满格闪一下
-  var T_STEPS = 2640;                     // 加载区收掉，四步清单浮出
-  var T_STEP0 = 3060, STEP_GAP = 470, STEP_LIGHT = 380;   // 四条逐步点亮
-  var T_MERGE = 5060, MERGE_DUR = 620, MERGE_STEP = 55;   // 四个圆点飞成四道光，落位
-  var T_WORD  = 5880, WORD_DUR = 1000;    // 光落位后，裁切窗口从细线长成整字
-  var T_BLINK = 7120, BLINK_DUR = 2500;   // 灯管式断续闪（末段常亮）
-  var T_SCAN  = 9860, SCAN_DUR  = 1950;   // 竖线向左扫，字跟着被抹掉
-  var T_OUT   = 11960, OUT_DUR  = 660;    // 揭开主页
-  var END     = 12800;
+  var T_FILL  = 260,  FILL_DUR = 3800;    // 进度条走走停停（放慢）
+  var T_FLASH = 4100;                     // 满格闪一下
+  var T_STEPS = 4260;                     // 加载区收掉，四步清单浮出
+  var T_STEP0 = 4720, STEP_GAP = 950, STEP_LIGHT = 460;   // 四条逐步点亮
+  var RING_FIRST = 860, RING_REST = 320;  // 点亮前先转个圈（第一条转得久）
+  var T_MERGE = 8540, MERGE_DUR = 620, MERGE_STEP = 55;   // 四个圆点飞成四道光，落位
+  var T_WORD  = 9370, WORD_DUR = 1000;    // 光落位后，裁切窗口从细线长成整字
+  var T_BLINK = 10600, BLINK_DUR = 2200;  // 灯管式断续闪（末段常亮）
+  var T_SCAN  = 13000, SCAN_DUR  = 1800;  // 竖线向左扫，字跟着被抹掉
+  var T_OUT   = 14950, OUT_DUR  = 660;    // 揭开主页
+  var END     = 15800;
 
   // ① 加载区浮出
   hud.animate([
@@ -981,13 +986,31 @@ html.js-reveal [data-reveal].in{opacity:1;transform:none}
     { transform: 'scaleY(.34)', offset: .3 },
     { transform: 'scaleY(.67)', offset: .6 },
     { transform: 'scaleY(1)' }
-  ], { duration: STEP_GAP * 3 + STEP_LIGHT, delay: T_STEP0, fill: 'forwards', easing: 'cubic-bezier(.3,.7,.3,1)' });
+  ], { duration: STEP_GAP * 3 + RING_FIRST + STEP_LIGHT, delay: T_STEP0, fill: 'forwards', easing: 'cubic-bezier(.3,.7,.3,1)' });
 
   rows.forEach(function (el, i) {
     var at = T_STEP0 + i * STEP_GAP;
+    var ringDur = i === 0 ? RING_FIRST : RING_REST;   // 第一条转得久，后面轻点一下就亮
     var dot = el.querySelector('.d');
     var txt = el.querySelector('.t');
     var ck  = el.querySelector('.ck');
+    var ring = el.querySelector('.ring');
+
+    // 先出现一个青色的环，绕一圈（第一条转 1.5 圈，慢），转完才落成蓝点
+    ring.animate([
+      { opacity: 0, transform: 'rotate(0deg)' },
+      { opacity: 1, transform: 'rotate(40deg)', offset: .14 },
+      { opacity: 1, transform: 'rotate(' + (i === 0 ? 470 : 190) + 'deg)', offset: .82 },
+      { opacity: 0, transform: 'rotate(' + (i === 0 ? 560 : 240) + 'deg)' }
+    ], { duration: ringDur, delay: at, fill: 'forwards', easing: 'cubic-bezier(.45,.05,.25,1)' });
+
+    // 灰点先“掏空”成一个细环，只留一点内描边，配合外面转的弧线
+    dot.animate([
+      { backgroundColor: 'rgba(255,255,255,.13)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.08)' },
+      { backgroundColor: 'rgba(34,211,238,.04)', boxShadow: 'inset 0 0 0 1.6px rgba(34,211,238,.62), 0 0 10px rgba(34,211,238,.18)' }
+    ], { duration: Math.max(180, ringDur * .55), delay: at + 70, fill: 'forwards', easing: 'ease-out' });
+
+    at += ringDur;                                     // 环转完才开始亮
 
     // 圆点：由暗变亮，先涨一下再落回，带青色辉光
     dot.animate([
