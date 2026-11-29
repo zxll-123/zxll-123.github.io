@@ -138,14 +138,6 @@
   }
   .dots i.on{width:20px;background:linear-gradient(90deg,#67e8f9,#a78bfa)}
 
-  .meta{
-    display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:center;
-    font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;color:var(--dim);
-  }
-  .pv{display:inline-flex;align-items:center;gap:6px}
-  .pv svg{width:13px;height:13px;opacity:.8}
-  .pv b{color:#9fe8f7;font-weight:600;letter-spacing:.02em}
-  .tip{opacity:.75}
   .back{
     position:fixed;left:16px;top:max(14px,env(safe-area-inset-top));z-index:30;
     font-family:var(--mono);font-size:12px;color:var(--dim);text-decoration:none;
@@ -155,8 +147,7 @@
   @media (max-width:560px){
     .frame{height:min(64vh,620px)}
     .word span{font-size:clamp(52px,17vw,96px)}
-    .meta{font-size:11px;gap:12px}
-  }
+    }
 </style>
 </head>
 <body>
@@ -193,13 +184,6 @@
     <img class="slide" src="2.webp" alt="Avril Lavigne 2" data-i="1" draggable="false">
   </div>
   <div class="dots" id="dots"><i class="on"></i><i></i></div>
-  <div class="meta">
-    <span class="pv">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12S18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.9"/></svg>
-      <b id="pv">—</b> 次访问
-    </span>
-    <span class="tip">点击图片切换 · 已循环</span>
-  </div>
 </div>
 
 <script>
@@ -218,7 +202,6 @@
   var viewer = document.getElementById('viewer');
   var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
   var dots = Array.prototype.slice.call(document.querySelectorAll('#dots i'));
-  var pvEl = document.getElementById('pv');
   var frame = document.getElementById('frame');
 
   var cur = 0, busy = false, counting = false;
@@ -230,9 +213,9 @@
     fetch(API + 'av-pv', { cache: 'no-store' })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        if (d && typeof d.value === 'number') pvEl.textContent = d.value.toLocaleString('en-US');
+        /* 页面上不再显示数字，只保留后台统计 */
       })
-      ['catch'](function () { pvEl.textContent = '—'; });
+      ['catch'](function () {});
 
     /* 独立浏览器数：同一浏览器只算一次 */
     try {
