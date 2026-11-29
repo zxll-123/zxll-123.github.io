@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>无语鸭子</title>
+<meta name="theme-color" content="#0a0e17">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    background:#0a0e17;color:#e8eefc;overflow:hidden;
+    font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .grid-bg{
+    position:fixed;inset:0;z-index:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(circle at 50% 42%,#000 12%,transparent 70%);
+    -webkit-mask-image:radial-gradient(circle at 50% 42%,#000 12%,transparent 70%);
+  }
+  .orb{position:fixed;border-radius:50%;filter:blur(72px);opacity:.3;z-index:0;pointer-events:none}
+  .orb.a{width:520px;height:520px;left:-170px;top:-190px;background:radial-gradient(circle,#0ea5e9,#1e1b4b 70%)}
+  .orb.b{width:560px;height:560px;right:-220px;bottom:-240px;background:radial-gradient(circle,#7c3aed,#0f172a 70%)}
+
+  .topbar{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:16px 20px}
+  .back{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;color:#93a3bb;text-decoration:none;
+    border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 15px;
+    background:rgba(255,255,255,.03);transition:color .25s,border-color .25s}
+  .back:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+  .tag{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11.5px;letter-spacing:.2em;color:#556074}
+
+  .stage{position:relative;z-index:10;height:100%;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:24px;padding:64px 20px 34px}
+
+  .paper{
+    width:min(420px,84vw);aspect-ratio:.72;
+    border-radius:20px;overflow:hidden;background:#fffdf6;
+    box-shadow:0 44px 90px -46px rgba(0,0,0,.95),0 0 0 1px rgba(255,255,255,.07) inset;
+    opacity:0;transform:translateY(16px) scale(.985);
+    transition:opacity .55s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);
+  }
+  .paper.on{opacity:1;transform:none}
+  .paper canvas{display:block;width:100%;height:100%}
+
+  .ctrl{display:flex;align-items:center;gap:12px;min-height:50px}
+  .btn{
+    border:0;border-radius:999px;padding:14px 34px;cursor:pointer;
+    font-family:inherit;font-size:15px;font-weight:700;letter-spacing:.16em;color:#06121c;
+    background:linear-gradient(100deg,#22d3ee,#8b5cf6 58%,#f472b6);
+    box-shadow:0 18px 44px -18px rgba(139,92,246,.95);
+    transition:transform .25s,box-shadow .25s,opacity .35s
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 24px 52px -18px rgba(139,92,246,1)}
+  .btn:active{transform:translateY(0) scale(.99)}
+  .btn.ghost{background:rgba(255,255,255,.05);color:#c9d2e2;border:1px solid rgba(255,255,255,.14);
+    font-weight:400;letter-spacing:.1em;font-size:13.5px;padding:11px 24px;box-shadow:none}
+  .btn.ghost:hover{color:#fff;border-color:rgba(255,255,255,.3)}
+  .btn[hidden]{display:none}
+  .fade{opacity:0;pointer-events:none}
+
+  /* 开场 duck */
+  .gate{position:fixed;inset:0;z-index:60;background:#0a0e17;display:flex;
+    align-items:center;justify-content:center;transition:opacity .6s ease}
+  .gate.out{opacity:0;pointer-events:none}
+  .word{display:flex;font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;
+    font-weight:700;line-height:1;letter-spacing:-.02em;font-size:clamp(54px,14vw,124px)}
+  .word .l{display:inline-block;opacity:0;transform:translateY(20px) scale(.94);filter:blur(14px)}
+  .word .l i{
+    font-style:normal;display:inline-block;
+    background:linear-gradient(100deg,#22d3ee,#8b5cf6 56%,#f472b6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .word .l{opacity:1;transform:none;filter:none}
+  }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="orb a"></div>
+<div class="orb b"></div>
+
+<div class="topbar">
+  <a class="back" href="/?nointro=1">← 返回</a>
+  <div class="tag">PART 2</div>
+</div>
+
+<main class="stage">
+  <div class="paper" id="paper"><canvas id="cv"></canvas></div>
+  <div class="ctrl">
+    <button class="btn" id="start" type="button">开始画图</button>
+    <button class="btn ghost" id="again" type="button" hidden>再画一次</button>
+  </div>
+</main>
+
+<div class="gate" id="gate">
+  <div class="word" id="word"><span class="l"><i>d</i></span><span class="l"><i>u</i></span><span class="l"><i>c</i></span><span class="l"><i>k</i></span></div>
+</div>
+
+<script>
+/* ============ 1. 开场：duck 逐字亮起 ============ */
+(function () {
+  var gate = document.getElementById('gate');
+  var word = document.getElementById('word');
+  var letters = word.querySelectorAll('.l');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var startBtn = document.getElementById('start');
+  var paper = document.getElementById('paper');
+
+  function reveal() {
+    gate.classList.add('out');
+    paper.classList.add('on');
+    startBtn.classList.remove('fade');
+    setTimeout(function () { gate.style.display = 'none'; }, 700);
+  }
+
+  if (reduce || !letters.length || !letters[0].animate) {
+    letters.forEach(function (l) { l.style.opacity = 1; l.style.transform = 'none'; l.style.filter = 'none'; });
+    setTimeout(reveal, 500);
+    return;
+  }
+
+  letters.forEach(function (l, i) {
+    l.animate([
+      { opacity: 0, transform: 'translateY(20px) scale(.94)', filter: 'blur(14px) drop-shadow(0 0 0 rgba(139,92,246,0))' },
+      { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px) drop-shadow(0 0 26px rgba(139,92,246,.45))' }
+    ], {
+      duration: 560, delay: i * 120, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards'
+    });
+  });
+
+  // 亮完之后停一下，整组轻轻上浮揉开，再退场
+  setTimeout(function () {
+    letters.forEach(function (l, i) {
+      l.animate([
+        { opacity: 1, transform: 'translateY(0)', filter: 'blur(0px) drop-shadow(0 0 26px rgba(139,92,246,.45))' },
+        { opacity: 0, transform: 'translateY(-14px)', filter: 'blur(7px) drop-shadow(0 0 0 rgba(139,92,246,0))' }
+      ], { duration: 460, delay: i * 26, easing: 'cubic-bezier(.4,0,.4,1)', fill: 'forwards' });
+    });
+  }, 1180);
+
+  setTimeout(reveal, 1560);
+})();
+
+/* ============ 2. 把 肥鸭子.py 的 turtle 指令重放成动画 ============ */
+(function () {
+  'use strict';
+
+  // 原程序（肥鸭子.py）里的每一条 turtle 指令，顺序、参数一字未改
+  var SCRIPT = [
+    ['color', '#ffff00'], ['fillcolor', '#ffff00'], ['begin'], ['circle', 100], ['end'],
+    ['color', '#000000'], ['pensize', 10], ['up'], ['goto', -70, 150], ['down'], ['forward', 30],
+    ['pensize', 20], ['up'], ['goto', -40, 145], ['down'], ['forward', 1],
+    ['up'], ['goto', 25, 145], ['down'], ['forward', 1],
+    ['up'], ['pensize', 10], ['goto', 26, 150], ['down'], ['forward', 30],
+    ['up'], ['goto', -60, 100], ['color', '#ffa500'], ['fillcolor', '#ffa500'], ['begin'],
+    ['pensize', 1], ['down'], ['forward', 105], ['right', 90], ['forward', 20],
+    ['color', '#000000'], ['right', 90], ['forward', 105], ['right', 90],
+    ['color', '#ffa500'], ['forward', 20], ['end'],
+    ['up'], ['goto', -60, 79], ['right', 90], ['color', '#ffa500'], ['down'],
+    ['fillcolor', '#ffa500'], ['begin'], ['pensize', 1], ['down'],
+    ['forward', 105], ['right', 90], ['forward', 20], ['right', 90], ['forward', 105],
+    ['right', 90], ['color', '#ffa500'], ['forward', 20], ['end'],
+    ['up'], ['pensize', 10], ['goto', 40, 210], ['down'], ['color', '#000000'],
+    ['right', 180], ['forward', 30],
+    ['up'], ['goto', 60, 210], ['down'], ['forward', 40],
+    ['up'], ['goto', 80, 210], ['down'], ['forward', 50]
+  ];
+
+  var RAD = Math.PI / 180;
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var paper = document.getElementById('paper');
+  var startBtn = document.getElementById('start');
+  var againBtn = document.getElementById('again');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var s = { x: 0, y: 0, h: 0, pen: true, pc: '#000000', fc: '#000000', pw: 1, pts: null };
+  var ops = [], total = 0, t0 = 0, raf = 0, running = false;
+
+  function addPt() { if (s.pts) s.pts.push([s.x, s.y]); }
+
+  function lineTo(nx, ny) {
+    if (s.pen) {
+      ops.push({ k: 'l', x1: s.x, y1: s.y, x2: nx, y2: ny, c: s.pc, w: s.pw });
+    }
+    s.x = nx; s.y = ny; addPt();
+  }
+  function forward(d) {
+    lineTo(s.x + d * Math.cos(s.h * RAD), s.y + d * Math.sin(s.h * RAD));
+  }
+  function goto(x, y) { lineTo(x, y); }
+  function circle(r, n) {
+    n = n || 120;
+    var cx = s.x - r * Math.sin(s.h * RAD);
+    var cy = s.y + r * Math.cos(s.h * RAD);
+    var a0 = Math.atan2(s.y - cy, s.x - cx);
+    for (var i = 1; i <= n; i++) {
+      var a = a0 + 2 * Math.PI * i / n;
+      lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+    }
+  }
+
+  function build() {
+    s = { x: 0, y: 0, h: 0, pen: true, pc: '#000000', fc: '#000000', pw: 1, pts: null };
+    ops = [];
+    SCRIPT.forEach(function (c) {
+      switch (c[0]) {
+        case 'color':     s.pc = c[1]; break;
+        case 'fillcolor': s.fc = c[1]; break;
+        case 'pensize':   s.pw = c[1]; break;
+        case 'up':        s.pen = false; break;
+        case 'down':      s.pen = true; break;
+        case 'begin':     s.pts = [[s.x, s.y]]; break;
+        case 'end':
+          if (s.pts) { ops.push({ k: 'f', pts: s.pts.slice(), c: s.fc }); s.pts = null; }
+          break;
+        case 'goto':      goto(c[1], c[2]); break;
+        case 'forward':   forward(c[1]); break;
+        case 'right':     s.h -= c[1]; break;
+        case 'left':      s.h += c[1]; break;
+        case 'circle':    circle(c[1], 160); break;
+      }
+    });
+
+    // 排时间轴：按笔画长度匀速，圆的那一圈切成小段就自然慢下来
+    var t = 0, SPEED = 3.4;   // 每单位 ≈ 3.4ms（≈ 290 单位/秒）
+    ops.forEach(function (o) {
+      if (o.k === 'l') {
+        var d = Math.hypot(o.x2 - o.x1, o.y2 - o.y1);
+        o.t0 = t;
+        o.dur = Math.max(7, Math.min(320, d * SPEED));
+        t += o.dur;
+      } else {
+        o.t0 = t; o.dur = 0; t += 210;      // 填色：立即铺满 + 210ms 淡入
+      }
+    });
+    total = t + 240;
+  }
+
+  // —— 坐标：turtle 原点在画面中部偏下，y 向上 ——
+  var VB = { x0: -132, x1: 132, y0: -34, y1: 246 };
+  var k = 1, ox = 0, oy = 0, W = 0, H = 0, dpr = 1;
+
+  function fit() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    var rect = paper.getBoundingClientRect();
+    W = Math.max(1, Math.round(rect.width));
+    H = Math.max(1, Math.round(rect.height));
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    k = Math.min(W * 0.86 / (VB.x1 - VB.x0), H * 0.88 / (VB.y1 - VB.y0));
+    ox = W / 2 + k * (-(VB.x0 + VB.x1) / 2);
+    oy = H / 2 + k * ((VB.y0 + VB.y1) / 2);
+  }
+
+  function render(t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#fffdf6';
+    ctx.fillRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(k, -k);
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'miter';
+
+    var px = null, py = null, moving = false;
+
+    for (var i = 0; i < ops.length; i++) {
+      var o = ops[i];
+      if (t <= o.t0) break;
+      if (o.k === 'f') {
+        var a = Math.min(1, (t - o.t0) / 210);
+        ctx.globalAlpha = a;
+        ctx.beginPath();
+        for (var j = 0; j < o.pts.length; j++) {
+          j ? ctx.lineTo(o.pts[j][0], o.pts[j][1]) : ctx.moveTo(o.pts[j][0], o.pts[j][1]);
+        }
+        ctx.closePath();
+        ctx.fillStyle = o.c;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      } else {
+        var p = Math.min(1, (t - o.t0) / o.dur);
+        var x2 = o.x1 + (o.x2 - o.x1) * p;
+        var y2 = o.y1 + (o.y2 - o.y1) * p;
+        ctx.beginPath();
+        ctx.moveTo(o.x1, o.y1);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = o.c;
+        ctx.lineWidth = Math.max(0.55, o.w);
+        ctx.stroke();
+        px = x2; py = y2; moving = p < 1;
+      }
+    }
+    ctx.restore();
+
+    // 笔尖：画到哪儿跟到哪儿
+    if (px !== null && moving && t < total) {
+      var sx = ox + k * px, sy = oy - k * py;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(34,211,238,.95)';
+      ctx.shadowColor = 'rgba(34,211,238,.9)';
+      ctx.shadowBlur = 14;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 1.7, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+    }
+  }
+
+  function frame(now) {
+    if (!running) return;
+    var t = now - t0;
+    render(t);
+    if (t < total) raf = requestAnimationFrame(frame);
+    else {
+      running = false;
+      render(total);
+      againBtn.hidden = false;
+      againBtn.classList.remove('fade');
+    }
+  }
+
+  function play() {
+    fit();
+    if (reduce) { render(total); againBtn.hidden = false; return; }
+    cancelAnimationFrame(raf);
+    running = true;
+    t0 = performance.now();
+    raf = requestAnimationFrame(frame);
+  }
+
+  build();
+
+  startBtn.addEventListener('click', function () {
+    startBtn.classList.add('fade');
+    setTimeout(function () { startBtn.hidden = true; }, 360);
+    paper.classList.add('on');
+    play();
+  });
+
+  againBtn.addEventListener('click', function () {
+    cancelAnimationFrame(raf);
+    againBtn.hidden = true;
+    play();
+  });
+
+  window.addEventListener('resize', function () {
+    if (running) return;
+    fit();
+    render(running ? 0 : total);
+  });
+
+  // 开场动画结束后先把空画纸摆好
+  fit();
+  render(0);
+})();
+</script>
+</body>
+</html>
