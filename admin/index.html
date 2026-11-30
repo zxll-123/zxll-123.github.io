@@ -190,6 +190,12 @@
       <div class="stat d"><div class="k">UV</div><div class="v" id="snakeUv">—</div></div>
     </div>
 
+    <div class="sec">小恐龙页 /dino/</div>
+    <div class="stats">
+      <div class="stat a"><div class="k">PV</div><div class="v" id="dinoPv">—</div></div>
+      <div class="stat b"><div class="k">UV</div><div class="v" id="dinoUv">—</div></div>
+    </div>
+
     <div class="sec">分账号 · 各页面访问次数</div>
     <table class="utable" id="utable">
       <thead><tr><th>页面</th><th>zxll</th><th>rxss</th></tr></thead>
@@ -300,7 +306,7 @@
   /* ===== 分账号：每个账号在各页面的访问次数 ===== */
   var USERS = ['zxll', 'rxss'];
   var PAGES = [['login', '登录次数'], ['home', '主页 /'], ['choujiang', '抽奖 /choujiang/'],
-               ['duck', '鸭子 /duck/'], ['snake', '贪吃蛇 /snake/']];
+               ['duck', '鸭子 /duck/'], ['snake', '贪吃蛇 /snake/'], ['dino', '小恐龙 /dino/']];
 
   function uKey(u, page) { return 'u-' + u + '-' + page + '-pv'; }
 
@@ -345,7 +351,8 @@
     var cells = [['homePv', 'home-pv'], ['homeUv', 'home-uv'],
                  ['lotPv', 'choujiang-pv'], ['lotUv', 'choujiang-uv'],
                  ['duckPv', 'duck-pv'], ['duckUv', 'duck-uv'],
-                 ['snakePv', 'snake-pv'], ['snakeUv', 'snake-uv']];
+                 ['snakePv', 'snake-pv'], ['snakeUv', 'snake-uv'],
+                 ['dinoPv', 'dino-pv'], ['dinoUv', 'dino-uv']];
     cells.forEach(function (c) { $(c[0]).textContent = '…'; });
     loadUsers();
     pool(cells, 3, function (c) { return getVal(c[1]); })

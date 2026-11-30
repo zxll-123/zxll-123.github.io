@@ -9,6 +9,7 @@
     if (p.indexOf('/choujiang') === 0) return 'choujiang';
     if (p.indexOf('/duck') === 0) return 'duck';
     if (p.indexOf('/snake') === 0) return 'snake';
+    if (p.indexOf('/dino') === 0) return 'dino';
     if (p.indexOf('/admin') === 0) return null;   // 后台自己不算访问
     return 'home';
   }
