@@ -121,7 +121,38 @@
   .utable tbody td{color:var(--txt)}
   .utable tbody td.na{color:var(--dim)}
   .utable .u0{color:#67e8f9} .utable .u1{color:#c4b5fd}
-    @media (max-width:520px){ .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:25px} .card{padding:22px 18px} }
+  /* ===== 访客 IP 表 ===== */
+  .ipwrap{margin-top:6px; border:1px solid var(--line); border-radius:12px; background:#070910; overflow:hidden}
+  .ipt{width:100%; border-collapse:collapse; table-layout:fixed; font-family:var(--mono); font-size:12px}
+  .ipt th,.ipt td{padding:9px 10px; border-bottom:1px solid rgba(255,255,255,.055); text-align:left; vertical-align:top}
+  .ipt tr:last-child td{border-bottom:0}
+  .ipt thead th{font-size:10px; letter-spacing:1.4px; color:var(--dim); font-weight:500; text-transform:uppercase; background:rgba(255,255,255,.022)}
+  .ipt .c1{width:44%} .ipt .c2{width:24%} .ipt .c3{width:10%} .ipt .c4{width:22%}
+  .ipt td.ip{color:#67e8f9; word-break:break-all}
+  .ipt td.ip .badge{
+    display:inline-block; margin-left:5px; font-size:8.5px; letter-spacing:1px; padding:1px 4px; border-radius:4px;
+    color:#05070c; background:var(--grad); vertical-align:1.5px; font-weight:700;
+  }
+  .ipt td.ip .psub{display:block; margin-top:4px; font-size:10.5px; color:var(--dim); letter-spacing:0; word-break:break-word}
+  .ipt td.ip .psub b{color:var(--muted); font-weight:500}
+  .ipt td.ip .psub .locm{display:none}
+  .ipt td.n{text-align:right; color:var(--txt); font-weight:600; font-size:13px}
+  .ipt td.loc{color:var(--muted); font-size:11.5px; line-height:1.55; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ipt td.t{color:var(--dim); font-size:11px; line-height:1.5; white-space:nowrap}
+  .ipempty{border:1px dashed rgba(255,255,255,.14); border-radius:12px; padding:18px 16px; background:#070910}
+  .ipempty p{margin:0 0 10px; font-size:12.5px; color:var(--muted); line-height:1.8; font-family:var(--sans)}
+  .ipempty p:last-child{margin-bottom:0}
+  .ipempty details{margin-top:6px}
+  .ipempty summary{cursor:pointer; font-family:var(--mono); font-size:12px; color:var(--cyan); letter-spacing:.5px}
+  .ipempty ol{margin:10px 0 0; padding-left:18px; font-size:12px; color:var(--muted); line-height:1.95}
+  .ipempty code{font-family:var(--mono); color:var(--txt); background:rgba(255,255,255,.06); padding:1px 5px; border-radius:4px; font-size:11.5px}
+    @media (max-width:520px){
+      .stats{grid-template-columns:1fr 1fr} .stat .v{font-size:25px} .card{padding:22px 18px}
+      .ipt{font-size:11.5px} .ipt th,.ipt td{padding:8px 7px}
+      .ipt .c2, .ipt td.loc{display:none}
+      .ipt .c1{width:56%} .ipt .c3{width:16%} .ipt .c4{width:28%}
+      .ipt td.ip .psub .locm{display:block; margin-bottom:2px}
+    }
 </style>
 </head>
 <body>
@@ -158,7 +189,7 @@
       </div>
       <div class="err" id="err"></div>
     </form>
-    <div class="hint">本页仅用于查看站点访问量。数据来自第三方计数服务，只统计页面访问次数，不含访客身份信息。</div>
+    <div class="hint">本页仅用于查看站点访问量。PV/UV 来自第三方计数服务；访客 IP 由自建 Cloudflare Worker 记录，未接入时这一栏会显示接入说明。</div>
   </section>
 
   <!-- 面板 -->
@@ -201,6 +232,16 @@
       <thead><tr><th>页面</th><th>zxll</th><th>rxss</th></tr></thead>
       <tbody></tbody>
     </table>
+
+    <div class="sec">访客 IP · 每个 IP 一个计数器</div>
+    <div class="stats" style="grid-template-columns:1fr 1fr">
+      <div class="stat a"><div class="k">独立 IP</div><div class="v" id="ipUv">—</div></div>
+      <div class="stat c"><div class="k">IP 侧访问次数</div><div class="v" id="ipPv">—</div></div>
+    </div>
+    <div id="ipBox"></div>
+    <div class="row" id="ipTools" style="margin-top:12px; display:none">
+      <button type="button" class="ghost" id="ipReset" style="font-size:12.5px; padding:9px 14px">清空 IP 记录</button>
+    </div>
 
     <div class="row">
       <button type="button" id="refresh">刷新数据</button>
@@ -344,9 +385,110 @@
       });
   }
 
+  /* ===== 访客 IP：每个 IP 一个计数器 ===== */
+  var IPSTAT = '';          // Worker 地址，例如 https://zxll-ip.xxx.workers.dev
+  var IPKEY  = 'zxll666';   // 与 Worker 里的 STATS_KEY 保持一致
+  var PAGE_CN = { home: '主页', choujiang: '抽奖', duck: '鸭子', snake: '贪吃蛇', dino: '小恐龙', login: '登录' };
+  var CC = { CN:'中国', HK:'中国香港', TW:'中国台湾', MO:'中国澳门', US:'美国', JP:'日本', KR:'韩国',
+             SG:'新加坡', GB:'英国', DE:'德国', FR:'法国', CA:'加拿大', AU:'澳大利亚', RU:'俄罗斯',
+             NL:'荷兰', IN:'印度', TH:'泰国', MY:'马来西亚', VN:'越南', PH:'菲律宾', ID:'印尼',
+             BR:'巴西', IT:'意大利', ES:'西班牙', SE:'瑞典', CH:'瑞士', AE:'阿联酋', TR:'土耳其' };
+
+  function two(n) { return ('0' + n).slice(-2); }
+  function fmtT(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+  function fmtLoc(r) {
+    var a = [];
+    if (r.country && r.country !== 'CN') a.push(CC[r.country] || r.country);
+    if (r.region && r.region !== r.city) a.push(r.region);
+    if (r.city) a.push(r.city);
+    return a.join(' ') || '—';
+  }
+  function fmtPages(p) {
+    var arr = [];
+    for (var k in p) { if (Object.prototype.hasOwnProperty.call(p, k)) arr.push([k, p[k]]); }
+    arr.sort(function (a, b) { return b[1] - a[1]; });
+    return arr.slice(0, 3).map(function (x) {
+      return '<b>' + (PAGE_CN[x[0]] || x[0]) + '</b> ' + x[1];
+    }).join(' · ') || '—';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+  function ipEmpty(html) { $('ipBox').innerHTML = '<div class="ipempty">' + html + '</div>'; }
+  function ipTools(on) { $('ipTools').style.display = on ? 'flex' : 'none'; }
+
+  function loadIps() {
+    ipTools(false);
+    if (!IPSTAT) {
+      $('ipUv').textContent = '—'; $('ipPv').textContent = '—';
+      ipEmpty('<p>还没接入 IP 记录服务。GitHub Pages 是纯静态托管，服务器不会把访客 IP 交给网页，' +
+        '所以「记录每个 IP 的次数」需要一个能存数据的小端点（Cloudflare Worker，免费、不用绑卡、每天额度足够）。</p>' +
+        '<details><summary>怎么接入（约 3 分钟）</summary><ol>' +
+        '<li>打开 <code>dash.cloudflare.com</code> 登录，左侧 <code>Workers &amp; Pages</code> → <code>Create</code> → <code>Worker</code>，起名 <code>zxll-ip</code>，Deploy。</li>' +
+        '<li>进这个 Worker → <code>Settings</code> → <code>KV Namespace Bindings</code>，新建命名空间 <code>zxll-ip</code>，变量名填 <code>IPS</code>。</li>' +
+        '<li><code>Edit code</code> 粘贴 <code>worker/ip-logger.js</code> 全文 → Deploy。</li>' +
+        '<li>把 <code>https://zxll-ip.xxx.workers.dev</code> 填进 <code>hit.js</code> 的 <code>IPLOG</code> 和本页的 <code>IPSTAT</code>，推一次仓库。</li>' +
+        '</ol></details>');
+      return;
+    }
+    ipTools(true);
+    fetch(IPSTAT + '/stats?k=' + encodeURIComponent(IPKEY), { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error('bad'); renderIps(j); })
+      ['catch'](function () {
+        $('ipUv').textContent = '—'; $('ipPv').textContent = '—';
+        ipEmpty('<p>连不上 IP 记录服务（可能被网络拦截，或 STATS_KEY 不一致）。点下方「刷新数据」重试。</p>');
+      });
+  }
+
+  function renderIps(j) {
+    $('ipUv').textContent = j.unique || 0;
+    $('ipPv').textContent = j.total || 0;
+    var list = j.list || [], now = Date.now();
+    if (!list.length) { ipEmpty('<p>已接通，但还没有访问记录。</p>'); return; }
+    var html = '<div class="ipwrap"><table class="ipt"><thead><tr>' +
+      '<th class="c1">IP / 访问页面</th><th class="c2">归属地</th><th class="c3">次数</th><th class="c4">最近</th>' +
+      '</tr></thead><tbody>';
+    list.forEach(function (r) {
+      var fresh = r.first && (now - r.first < 864e5);
+      html += '<tr>' +
+        '<td class="ip">' + esc(r.ip) + (fresh ? '<span class="badge">NEW</span>' : '') +
+          '<span class="psub" title="' + esc(r.ua) + '"><span class="locm">' + esc(fmtLoc(r)) +
+            '</span>' + fmtPages(r.pages || {}) + '</span></td>' +
+        '<td class="loc" title="' + esc(fmtLoc(r)) + '">' + esc(fmtLoc(r)) + '</td>' +
+        '<td class="n">' + (r.n || 0) + '</td>' +
+        '<td class="t" title="首次 ' + fmtT(r.first) + '">' + fmtT(r.last) + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table></div>';
+    $('ipBox').innerHTML = html;
+  }
+
+  $('ipReset').addEventListener('click', function () {
+    if (!IPSTAT) return;
+    if (!confirm('确定清空全部 IP 记录？次数会归零，无法恢复。')) return;
+    var btn = $('ipReset');
+    btn.disabled = true; btn.textContent = '清空中…';
+    fetch(IPSTAT + '/reset?k=' + encodeURIComponent(IPKEY), { method: 'POST' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        btn.disabled = false; btn.textContent = '清空 IP 记录';
+        if (j && j.ok) loadIps(); else alert('清空失败：' + ((j && j.e) || '未知错误'));
+      })
+      ['catch'](function () {
+        btn.disabled = false; btn.textContent = '清空 IP 记录';
+        alert('清空失败，检查网络或 STATS_KEY');
+      });
+  });
+
   var loading = false;
-  function load() {
-    if (loading) return;
+  function load() {    if (loading) return;
     loading = true;
     var cells = [['homePv', 'home-pv'], ['homeUv', 'home-uv'],
                  ['lotPv', 'choujiang-pv'], ['lotUv', 'choujiang-uv'],
@@ -355,6 +497,7 @@
                  ['dinoPv', 'dino-pv'], ['dinoUv', 'dino-uv']];
     cells.forEach(function (c) { $(c[0]).textContent = '…'; });
     loadUsers();
+    loadIps();
     pool(cells, 3, function (c) { return getVal(c[1]); })
       .then(function (vals) {
         vals.forEach(function (v, i) {
