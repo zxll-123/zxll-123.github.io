@@ -36,13 +36,13 @@
   .stage{position:relative;z-index:10;height:100%;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:16px;padding:64px 16px 24px}
 
-  .hud{width:min(920px,92vw);display:flex;align-items:flex-end;justify-content:space-between;
+  .hud{width:min(1120px,94vw);display:flex;align-items:flex-end;justify-content:space-between;
     font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11.5px;letter-spacing:.16em;color:#7f8ea8}
   .hud b{color:#e8eefc;font-size:18px;letter-spacing:.04em;margin-left:8px;font-weight:600}
   .hud .h b{color:#8b93a6}
   .hud .s b{color:#5eead4}
 
-  .board{position:relative;width:min(920px,92vw);aspect-ratio:4/1;max-height:252px;
+  .board{position:relative;width:min(1120px,94vw);aspect-ratio:5.4/1;max-height:218px;
     border-radius:20px;overflow:hidden;
     background:radial-gradient(120% 140% at 50% 0%,#0d1424,#06080f 72%);
     border:1px solid rgba(255,255,255,.09);
@@ -116,9 +116,9 @@
   }
   body.touch .pad{display:grid}
   body.touch .hint{display:none}
-  body.touch .board{aspect-ratio:auto;height:clamp(200px,30vh,244px)}
+  body.touch .board{aspect-ratio:auto;height:clamp(176px,25vh,212px)}
   @media (pointer:coarse){
-    .board{aspect-ratio:auto;height:clamp(200px,30vh,244px)}
+    .board{aspect-ratio:auto;height:clamp(176px,25vh,212px)}
     .stage{justify-content:center;gap:18px;padding-bottom:calc(26px + env(safe-area-inset-bottom))}
   }
   @media (max-height:700px){
@@ -218,8 +218,9 @@
   function pad5(n){ var s = String(Math.max(0, n | 0)); while (s.length < 5) s = '0' + s; return s; }
   function DX(){ return Math.max(12, VW * 0.062); }
   function speedK(){ return Math.min(1.12, Math.max(0.5, VW / 520)); }
-  function SP0(){ return 350 * speedK(); }
-  function SPMAX(){ return 860 * speedK(); }
+  function SP0(){ return 360 * speedK(); }      // 6 px/帧 @60fps
+  function SPMAX(){ return 780 * speedK(); }    // 13 px/帧
+  function SPACC(){ return 3.6 * speedK(); }    // 0.001 px/帧² → 3.6 px/秒²，约 2 分钟才到顶速
 
   function fit(){
     var r = cv.getBoundingClientRect();
@@ -237,7 +238,7 @@
     S.sp = SP0(); S.dist = 0; S.score = 0;
     S.obs = []; S.clouds = [];
     S.dino = { y: 0, vy: 0, air: false, duck: false, run: 0 };
-    S.spawnIn = 620 * speedK();
+    S.spawnIn = 430 * speedK();
     overEl.classList.remove('on');
     document.body.classList.add('played');
     $score.textContent = pad5(0);
@@ -304,30 +305,40 @@
     var birdOK = S.dist > 950;
     var r = Math.random();
     if (birdOK && r > 0.64){
-      var offs = [4, 20, 34];
+      var offs = [4, 16, 22];
       S.obs.push({ t: 'bird', x: VW + 30, w: 46, h: 40, off: offs[(Math.random() * offs.length) | 0], f: 0, ft: 0 });
     } else {
       var big = Math.random() > 0.4;
       var cw = big ? 25 : 17, ch = big ? 50 : 35;
-      var n = big ? (Math.random() > 0.62 ? 2 : 1) : 1 + ((Math.random() * 3) | 0);
+      /* 同谷歌：只有速度上来了才可能出现连着的仙人掌，慢速时永远只有一株 */
+      var ratio = S.sp / SP0();
+      var maxN = ratio > 1.40 ? 3 : (ratio > 1.12 ? 2 : 1);
+      if (big && maxN > 2) maxN = 2;
+      var n = 1 + ((Math.random() * maxN) | 0);
       for (var i = 0; i < n; i++) S.obs.push({ t: 'cactus', x: VW + 26 + i * cw, w: cw, h: ch, big: big });
     }
     S.spawnIn = 110 + S.sp * 0.5 + Math.random() * (190 + S.sp * 0.3);
   }
 
+  /* 碰撞箱贴着图形本体收紧：恐龙去掉尾巴、头部留白和脚边空白；
+     仙人掌只认主干与两条臂，翼龙只认躯干 */
   function dinoBox(){
     var D = S.dino, x = DX();
-    if (D.duck && !D.air) return { x: x + 5, y: GY - DUCK_H + 2, w: DUCK_W - 14, h: DUCK_H - 4 };
-    return { x: x + 6, y: GY - DINO_H - D.y + 2, w: DINO_W - 13, h: DINO_H - 4 };
+    if (D.duck && !D.air) return { x: x + 10, y: GY - 24, w: 36, h: 20 };
+    return { x: x + 12, y: GY - DINO_H - D.y + 8, w: 30, h: 35 };
+  }
+
+  function obsBox(o){
+    if (o.t === 'bird') return { x: o.x + 10, y: GY - o.off - 28, w: 26, h: 17 };
+    return { x: o.x + 3, y: GY - o.h + 4, w: o.w - 6, h: o.h - 6 };
   }
 
   function hitTest(){
     var b = dinoBox();
     for (var i = 0; i < S.obs.length; i++){
-      var o = S.obs[i];
-      var oy = (o.t === 'bird') ? GY - o.off - o.h : GY - o.h;
-      if (b.x < o.x + o.w - 3 && b.x + b.w - 3 > o.x &&
-          b.y < oy + o.h - 3 && b.y + b.h - 3 > oy) return true;
+      var o = obsBox(S.obs[i]);
+      if (b.x < o.x + o.w && b.x + b.w > o.x &&
+          b.y < o.y + o.h && b.y + b.h > o.y) return true;
     }
     return false;
   }
@@ -345,7 +356,7 @@
 
     if (S.mode !== 'run'){ D.run += dt * 9; return; }
 
-    S.sp = Math.min(SPMAX(), S.sp + 24 * dt);
+    S.sp = Math.min(SPMAX(), S.sp + SPACC() * dt);
     var d = S.sp * dt;
     S.dist += d;
     S.score = Math.floor(S.dist * 0.03);
