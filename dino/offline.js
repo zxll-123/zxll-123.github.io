@@ -2747,6 +2747,8 @@
 
 function onDocumentLoad() {
     new Runner('.interstitial-wrapper');
+    // 站点扩展：把实例暴露出来，供页面里的「作弊托管」读取游戏状态
+    window.__trex = Runner.instance_;
 }
 
 document.addEventListener('DOMContentLoaded', onDocumentLoad);

@@ -32,7 +32,8 @@
     border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:8px 15px;
     background:rgba(255,255,255,.03);transition:color .25s,border-color .25s}
   .back:hover{color:#fff;border-color:rgba(255,255,255,.3)}
-  .tag{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11.5px;letter-spacing:.2em;color:#556074}
+  .tag{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:11.5px;letter-spacing:.2em;color:#556074;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 
   .stage{position:relative;z-index:10;height:100%;display:flex;flex-direction:column;
     align-items:center;justify-content:center;gap:18px;padding:64px 16px 24px}
@@ -107,6 +108,45 @@
     .stage{gap:12px}
     .pad button{height:56px}
   }
+
+  /* AUTO 托管徽标 */
+  .autotag{position:absolute;left:11px;top:9px;z-index:7;display:flex;align-items:center;gap:6px;
+    border:1px solid rgba(94,234,212,.42);border-radius:999px;padding:4px 10px 4px 8px;cursor:pointer;
+    background:rgba(10,32,32,.72);color:#5eead4;font-family:ui-monospace,Consolas,monospace;
+    font-size:10px;letter-spacing:.16em;font-weight:400;
+    -webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  .autotag[hidden]{display:none}
+  .autotag i{width:6px;height:6px;border-radius:50%;background:#5eead4;box-shadow:0 0 9px 2px rgba(94,234,212,.55);
+    animation:autoPulse 1.3s ease-in-out infinite}
+  @keyframes autoPulse{0%,100%{opacity:.35;transform:scale(.85)}50%{opacity:1;transform:scale(1)}}
+
+  /* 右上角 PART 4 点三次 → 作弊码弹窗 */
+  .cheat{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:24px;
+    background:rgba(4,6,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .cheat[hidden]{display:none}
+  .cheat-box{width:min(360px,100%);border-radius:20px;padding:22px 22px 16px;
+    background:linear-gradient(180deg,#0d1526,#080d18);border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 40px 90px -40px #000,0 0 0 1px rgba(255,255,255,.03) inset;
+    animation:cheatIn .28s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes cheatIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+  .cheat-box h3{margin:0 0 5px;font-size:15px;font-weight:700;letter-spacing:.12em;color:#e8eefc}
+  .cheat-box p{margin:0 0 14px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
+    letter-spacing:.06em;color:#7f8ea8}
+  .cheat-box input{width:100%;box-sizing:border-box;border-radius:12px;padding:11px 13px;
+    background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.14);color:#e8eefc;
+    font-family:ui-monospace,Consolas,monospace;font-size:14px;letter-spacing:.22em;outline:none;
+    transition:border-color .2s,box-shadow .2s}
+  .cheat-box input:focus{border-color:rgba(94,234,212,.6);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
+  .cheat-row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+  .cheat-row button{border:1px solid rgba(255,255,255,.14);background:none;border-radius:10px;
+    padding:9px 18px;color:#c9d2e2;font-family:inherit;font-size:13px;cursor:pointer}
+  .cheat-row .ok{border:0;color:#06121c;font-weight:700;
+    background:linear-gradient(100deg,#34d399,#22d3ee 60%,#8b5cf6);
+    box-shadow:0 14px 34px -18px rgba(34,211,238,.9)}
+  .cheat-err{margin-top:9px;min-height:14px;font-family:ui-monospace,Consolas,monospace;
+    font-size:11px;letter-spacing:.08em;color:#f87171}
+  .cheat.shake .cheat-box{animation:shake .34s}
+  @keyframes shake{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
 </style>
 </head>
 <body>
@@ -127,6 +167,7 @@
   </div>
 
   <div class="board" id="board">
+    <button type="button" class="autotag" id="autoTag" hidden><i></i>AUTO 托管中 · 点此停止</button>
     <div class="start" id="startHint">按空格开始</div>
     <div class="interstitial-wrapper" id="main-frame-error">
       <div class="icon icon-offline" aria-hidden="true"></div>
@@ -155,6 +196,19 @@
     <button type="button" id="btnJump">跳<small>JUMP</small></button>
   </div>
 </main>
+
+<div class="cheat" id="cheat" hidden>
+  <div class="cheat-box">
+    <h3>输入作弊码</h3>
+    <p>SUPER USER MODE</p>
+    <input id="ci" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="· · · · · · · ·">
+    <div class="cheat-err" id="cerr"></div>
+    <div class="cheat-row">
+      <button type="button" id="ccancel">取消</button>
+      <button type="button" class="ok" id="cok">确定</button>
+    </div>
+  </div>
+</div>
 
 <script src="offline.js"></script>
 <script>
@@ -201,6 +255,131 @@
   ['keydown','pointerdown','touchstart'].forEach(function(t){
     document.addEventListener(t, markStart, {passive:true});
   });
+
+  /* ================= 作弊：右上角 PART 4 连点三次 → 自动托管 ================= */
+  var tagEl = document.querySelector('.tag');
+  var cheatEl = document.getElementById('cheat');
+  var ciEl = document.getElementById('ci');
+  var cerrEl = document.getElementById('cerr');
+  var autoEl = document.getElementById('autoTag');
+  var taps = 0, tapTimer = 0, pausedByCheat = false;
+
+  tagEl.addEventListener('click', function(){
+    taps++;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(function(){ taps = 0; }, 1400);
+    if (taps >= 3) { taps = 0; openCheat(); }
+  });
+
+  function openCheat(){
+    var r = window.__trex;
+    pausedByCheat = !!(r && r.playing && !r.paused);
+    if (pausedByCheat) r.stop();
+    cerrEl.textContent = '';
+    ciEl.value = '';
+    cheatEl.hidden = false;
+    setTimeout(function(){ try { ciEl.focus(); } catch (e) {} }, 60);
+  }
+  function closeCheat(){
+    cheatEl.hidden = true;
+    if (pausedByCheat) {
+      pausedByCheat = false;
+      var r = window.__trex;
+      if (r && !r.crashed) r.play();
+    }
+  }
+  function tryCheat(){
+    if (ciEl.value.trim().toLowerCase() === 'zxll666') { closeCheat(); startAuto(); return; }
+    cerrEl.textContent = '作弊码不对';
+    cheatEl.classList.remove('shake');
+    void cheatEl.offsetWidth;
+    cheatEl.classList.add('shake');
+  }
+  document.getElementById('cok').addEventListener('click', tryCheat);
+  document.getElementById('ccancel').addEventListener('click', closeCheat);
+  cheatEl.addEventListener('click', function(e){ if (e.target === cheatEl) closeCheat(); });
+  ciEl.addEventListener('keydown', function(e){
+    e.stopPropagation();
+    if (e.key === 'Enter') { e.preventDefault(); tryCheat(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCheat(); }
+  });
+
+  /* ---------- 自动托管：读障碍物位置，自己跳 / 趴下 ---------- */
+  var AUTO = false, ducking = false, lastKick = 0, timers = {};
+
+  function tapKey(code, hold){
+    fire('keydown', code);
+    clearTimeout(timers[code]);
+    timers[code] = setTimeout(function(){ fire('keyup', code); }, hold || 60);
+  }
+  function holdDuck(){ if (!ducking) { ducking = true; fire('keydown', 40); } }
+  function releaseDuck(){ if (ducking) { ducking = false; fire('keyup', 40); } }
+
+  function startAuto(){
+    AUTO = true;
+    autoEl.hidden = false;
+    releaseDuck();
+    var r = window.__trex;
+    if (!r) return;
+    if (!r.crashed && !r.playing) {
+      if (r.paused) r.play(); else fire('keydown', 32);
+    }
+  }
+  function stopAuto(){
+    AUTO = false;
+    autoEl.hidden = true;
+    releaseDuck();
+  }
+  autoEl.addEventListener('click', function(e){ e.stopPropagation(); stopAuto(); });
+
+  function bot(){
+    requestAnimationFrame(bot);
+    if (!AUTO || !cheatEl.hidden) return;
+    var r = window.__trex;
+    if (!r || !r.tRex || !r.horizon) return;
+    var now = performance.now();
+
+    if (r.crashed) {
+      if (now - r.time > 1500 && now - lastKick > 500) { lastKick = now; tapKey(13, 40); }
+      return;
+    }
+    if (!r.playing) {
+      if (now - lastKick > 500) { lastKick = now; fire('keydown', 32); }
+      return;
+    }
+
+    var t = r.tRex;
+    var sp = Math.max(r.currentSpeed || 1, 1);
+    var front = t.xPos + 42;
+    var list = (r.horizon.obstacles || []).filter(function(o){
+      return !o.remove && o.xPos + o.width > t.xPos - 4;
+    });
+
+    var needDuck = false, jump1 = Infinity, jump2 = Infinity;
+    for (var i = 0; i < list.length; i++) {
+      var o = list[i];
+      var f = (o.xPos - front) / sp;                       // 还有多少帧撞上
+      var ty = (o.typeConfig && o.typeConfig.type) || '';
+      if (ty === 'PTERODACTYL' && o.yPos < 95) {
+        if (f < 22 && f > -12) needDuck = true;            // 中高飞的鸟：趴下
+      } else if (f > -3 && f < 40) {                       // 仙人掌 / 低飞的鸟：跳
+        if (f < jump1) { jump2 = jump1; jump1 = f; }
+        else if (f < jump2) { jump2 = f; }
+      }
+    }
+
+    if (t.jumping) { releaseDuck(); return; }              // 空中不趴（趴会触发速降）
+    // 两个障碍挨得比一次跳跃还近时，要早跳：让第一颗在最高点附近过，落地后还能再跳第二颗
+    var lead = (jump2 - jump1 < 34) ? 19 : 9;
+    if (jump1 <= lead) {
+      if (ducking) { releaseDuck(); return; }              // 先松开趴，下一帧再跳
+      fire('keydown', 32);          // 按住不放：跳满全程，避免半跳落在仙人掌上
+      return;
+    }
+    if (needDuck && jump1 > 13) { holdDuck(); return; }    // 快要跳了就先松趴准备
+    releaseDuck();
+  }
+  requestAnimationFrame(bot);
 })();
 </script>
 <script src="/hit.js" async></script>
