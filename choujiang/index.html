@@ -47,12 +47,25 @@
   /* 标题下方的一句祝福语（页头和开场小字严格同位同款），字号放大、字距拉长 */
   .sub { position:fixed; left:var(--tt-left); z-index:2; margin:0;
          top:calc(var(--tt-top) + var(--tt-size) * 1.25 + clamp(8px,1.3vh,16px));
-         font-size:calc(var(--tt-size) * 0.92); font-weight:600; letter-spacing:calc(var(--tt-ls) * 1.8);
+         font-size:calc(var(--tt-size) * 1); font-weight:600; letter-spacing:calc(var(--tt-ls) * 2.4);
          color:rgba(255,233,168,.97); white-space:nowrap;
          text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 16px rgba(255,190,90,.4);
          transition:opacity .65s ease; }
   body.intro-on:not(.intro-reveal) #headSub { opacity:0; }
-  #introSub { z-index:3; clip-path:inset(-40% 104% -40% -4%); }
+  /* 第二套红/白小长方体：只包住下面那行「祝大家元旦快乐」，和祝福语严格同位；
+     流程和标题一样：红伸长 → 白跟上 → 原点翻右缩回零刮走，祝福语随痕迹揭开 */
+  #wipeBox2 { position:fixed; left:calc(var(--tt-left) - 10px);
+              top:calc(var(--tt-top) + var(--tt-size) * 1.25 + clamp(8px,1.3vh,16px) - 6px);
+              z-index:3; padding:6px 10px 7px; pointer-events:none; }
+  #wipeBox2 .bar { position:absolute; inset:0; transform:scaleX(0); transform-origin:left center;
+                   will-change:transform; border-radius:2px; }
+  #subRedBar { z-index:1;
+               background:linear-gradient(180deg, #ff7a5c 0%, #e12a1b 30%, #c0150d 70%, #8e0c07 100%);
+               box-shadow:0 4px 12px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.25); }
+  #subWhiteBar { z-index:2;
+                 background:linear-gradient(180deg, #ffffff 0%, #fff8e8 45%, #f3dcae 100%);
+                 box-shadow:0 4px 12px rgba(0,0,0,.4), inset 0 1px 0 #fff, inset 0 -2px 0 rgba(160,120,40,.3); }
+  #introSub { position:static; z-index:3; display:block; clip-path:inset(-40% 100% -40% -4%); }
 
   #packets { display:grid; grid-template-columns:repeat(5,1fr); gap:clamp(10px,1.8vw,28px); width:min(1200px,94vw); }
   .packet { padding:0; border:0; background:none; cursor:pointer; }
@@ -160,7 +173,7 @@
   /* ===== 开场动画 ===== */
   #intro { position:fixed; inset:0; z-index:50; }
   #intro.bye { opacity:0; transition:opacity .65s ease; pointer-events:none; }
-  /* iOS 26 Liquid Glass 液态玻璃层：24px 强模糊（约九成糊化，背景只剩色彩光影）+ 薄乳白通透本体色 + 厚边镜面高光；不加斜向光带、不加磨砂噪点 */
+  /* iOS 26 Liquid Glass 液态玻璃层：20px 强模糊（约八成糊化，背景只剩色彩光影）+ 薄乳白通透本体色 + 厚边镜面高光；不加斜向光带、不加磨砂噪点 */
   #frost { position:absolute; inset:0; display:flex; flex-direction:column;
            align-items:center; justify-content:center; gap:clamp(14px,2.4vh,22px);
            overflow:hidden;
@@ -168,8 +181,8 @@
              /* 玻璃本体色：薄薄一层乳白通透感，后面的红包和背景都能透出来 */
              linear-gradient(180deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.065) 22%, rgba(255,255,255,.045) 55%, rgba(255,255,255,.08) 100%);
            /* 非 Chromium 浏览器：液态玻璃（适度模糊 + 提高饱和度让颜色鲜活） */
-           -webkit-backdrop-filter:blur(24px) saturate(1.75) brightness(1.08) contrast(1.02);
-           backdrop-filter:blur(24px) saturate(1.75) brightness(1.08) contrast(1.02);
+           -webkit-backdrop-filter:blur(20px) saturate(1.7) brightness(1.07) contrast(1.02);
+           backdrop-filter:blur(20px) saturate(1.7) brightness(1.07) contrast(1.02);
            /* Fresnel 镜面厚边：顶边最亮、左边次之、底边一点回弹；内圈柔光做出玻璃厚度 */
            box-shadow:
              inset 0 2px 0 rgba(255,255,255,.92),
@@ -249,7 +262,11 @@
       <div class="bar" id="whiteBar"></div>
       <h2 id="introTitle">元旦抽奖</h2>
     </div>
-    <p class="sub" id="introSub">祝大家元旦快乐</p>
+    <div id="wipeBox2">
+      <div class="bar" id="subRedBar"></div>
+      <div class="bar" id="subWhiteBar"></div>
+      <p class="sub" id="introSub">祝大家元旦快乐</p>
+    </div>
   </div>
   <!-- 抽奖页 -->
   <div class="lottery">
@@ -475,20 +492,22 @@
       if (document.body.classList.contains('intro-out')) return;
       document.body.classList.add('intro-out');
       // 红/白小长方体只在左上角小字「元旦抽奖」上擦过（参考视频：色块伸长盖字 → 原点翻右缩回零刮走 → 字留在痕迹里）
-      var red   = document.getElementById('redBar');
-      var white = document.getElementById('whiteBar');
-      var title = document.getElementById('introTitle');
-      var sub   = document.getElementById('introSub');
-      var EASE  = 'cubic-bezier(.72,0,.18,1)';
-      red.style.transition   = 'transform .38s ' + EASE;
-      white.style.transition = 'transform .38s ' + EASE;
-      title.style.transition = 'clip-path .5s ' + EASE;
-      sub.style.transition   = 'clip-path .45s ' + EASE;
-      // 1) 红长方体从左侧伸长，单独停一小拍
+      var red    = document.getElementById('redBar');
+      var white  = document.getElementById('whiteBar');
+      var title  = document.getElementById('introTitle');
+      var sub    = document.getElementById('introSub');
+      var red2   = document.getElementById('subRedBar');
+      var white2 = document.getElementById('subWhiteBar');
+      var EASE   = 'cubic-bezier(.72,0,.18,1)';
+      red.style.transition    = 'transform .38s ' + EASE;
+      white.style.transition  = 'transform .38s ' + EASE;
+      title.style.transition  = 'clip-path .5s ' + EASE;
+      sub.style.transition    = 'clip-path .45s ' + EASE;
+      red2.style.transition   = 'transform .34s ' + EASE;
+      white2.style.transition = 'transform .34s ' + EASE;
+      // ===== 第一行「元旦抽奖」：红长方体从左侧伸长 → 白长方体快速跟上 → 原点翻右缩回零刮走，字露出 =====
       setTimeout(function () { red.style.transform = 'scaleX(1)'; }, 150);
-      // 2) 白长方体快速跟上，盖住红条
       setTimeout(function () { white.style.transform = 'scaleX(1)'; }, 430);
-      // 3) 原点翻到右侧缩回零，把红/白一起擦走；小字随白条痕迹从左往右揭开
       setTimeout(function () {
         red.style.transformOrigin   = 'right center';
         white.style.transformOrigin = 'right center';
@@ -498,10 +517,21 @@
         red.style.transform   = 'scaleX(0)';
         white.style.transform = 'scaleX(0)';
         title.style.clipPath  = 'inset(-60% -6% -60% -6%)';
-        // 祝福语紧跟在小字后面从左往右揭开
-        setTimeout(function () { sub.style.clipPath = 'inset(-40% -4% -40% -4%)'; }, 130);
       }, 880);
-      // 小字擦完、开场层整体淡出并移除（与页头标题/祝福语同位同款，无缝衔接）
+      // ===== 第二行「祝大家元旦快乐」：同样一套红/白小长方体伸长、跟上、缩回刮走，祝福语随痕迹揭开 =====
+      setTimeout(function () { red2.style.transform = 'scaleX(1)'; }, 1400);
+      setTimeout(function () { white2.style.transform = 'scaleX(1)'; }, 1680);
+      setTimeout(function () {
+        red2.style.transformOrigin   = 'right center';
+        white2.style.transformOrigin = 'right center';
+        void red2.offsetWidth;
+        red2.style.transition   = 'transform .46s ' + EASE;
+        white2.style.transition = 'transform .46s ' + EASE;
+        red2.style.transform   = 'scaleX(0)';
+        white2.style.transform = 'scaleX(0)';
+        sub.style.clipPath     = 'inset(-40% -4% -40% -4%)';
+      }, 2110);
+      // 两行都擦完，开场层整体淡出并移除（页头标题/祝福语同位同款，无缝衔接）
       setTimeout(function () {
         intro.classList.add('bye');
         document.body.classList.add('intro-reveal');   // 页头 LOGO 同步淡入，接住位置
@@ -509,7 +539,7 @@
           if (intro.parentNode) intro.parentNode.removeChild(intro);
           document.body.classList.remove('intro-on', 'intro-out', 'intro-reveal');
         }, 650);
-      }, 1480);
+      }, 2700);
     }, { once: true });
   })();
   render();
