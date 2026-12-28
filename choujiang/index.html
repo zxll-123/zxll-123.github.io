@@ -34,10 +34,13 @@
     color:#ffe9b0;
   }
   /* 抽奖 */
-  .lottery { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
+  .lottery { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+             padding:calc(var(--sub-top) + var(--sub-size) * 1.2 + clamp(12px,2.4vh,28px)) 24px 24px; }
   /* 标题像参考视频里那样固定在左上角，做页头 LOGO（只在抽奖页显示，奖励页不受影响） */
   :root { --tt-left:clamp(16px,3vw,44px); --tt-top:clamp(14px,3vh,32px);
-          --tt-size:clamp(18px,1.8vw,28px); --tt-ls:6px; }
+          --tt-size:clamp(22px,2.2vw,42px); --tt-ls:clamp(4px,.45vw,10px);
+          --sub-size:clamp(30px,3.9vw,82px); --sub-ls:clamp(8px,1.3vw,26px);
+          --sub-top:calc(var(--tt-top) + var(--tt-size) * 1.25 + clamp(10px,1.4vh,18px)); }
   h1 { position:fixed; left:var(--tt-left); top:var(--tt-top); z-index:2; margin:0; line-height:1.25;
        font-size:var(--tt-size); font-weight:700; letter-spacing:var(--tt-ls); color:#ffe9a8;
        text-shadow:0 3px 0 #8a1b0d, 0 0 22px rgba(255,190,90,.75);
@@ -46,17 +49,16 @@
   body.intro-on:not(.intro-reveal) h1 { opacity:0; }
   /* 标题下方的一句祝福语（页头和开场小字严格同位同款），字号放大、字距拉长 */
   .sub { position:fixed; left:var(--tt-left); z-index:2; margin:0;
-         top:calc(var(--tt-top) + var(--tt-size) * 1.25 + clamp(8px,1.3vh,16px));
-         font-size:calc(var(--tt-size) * 1); font-weight:600; letter-spacing:calc(var(--tt-ls) * 2.4);
+         top:var(--sub-top); line-height:1.2;
+         font-size:var(--sub-size); font-weight:600; letter-spacing:var(--sub-ls);
          color:rgba(255,233,168,.97); white-space:nowrap;
          text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 16px rgba(255,190,90,.4);
          transition:opacity .65s ease; }
   body.intro-on:not(.intro-reveal) #headSub { opacity:0; }
   /* 第二套红/白小长方体：只包住下面那行「祝大家元旦快乐」，和祝福语严格同位；
      流程和标题一样：红伸长 → 白跟上 → 原点翻右缩回零刮走，祝福语随痕迹揭开 */
-  #wipeBox2 { position:fixed; left:calc(var(--tt-left) - 10px);
-              top:calc(var(--tt-top) + var(--tt-size) * 1.25 + clamp(8px,1.3vh,16px) - 6px);
-              z-index:3; padding:6px 10px 7px; pointer-events:none; }
+  #wipeBox2 { position:fixed; left:calc(var(--tt-left) - 12px); top:calc(var(--sub-top) - 8px);
+              z-index:3; padding:8px 12px 10px; pointer-events:none; }
   #wipeBox2 .bar { position:absolute; inset:0; transform:scaleX(0); transform-origin:left center;
                    will-change:transform; border-radius:2px; }
   #subRedBar { z-index:1;
@@ -68,12 +70,13 @@
   #introSub { position:static; z-index:3; display:block; clip-path:inset(-40% 100% -40% -4%); }
 
   #packets { display:grid; grid-template-columns:repeat(5,1fr); gap:clamp(10px,1.8vw,28px); width:min(1200px,94vw); }
-  .packet { padding:0; border:0; background:none; cursor:pointer; }
+  .packet { padding:0; border:0; background:none; cursor:pointer;
+            display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; }
   .packet img { width:100%; display:block; filter:drop-shadow(0 8px 12px rgba(0,0,0,.45)); }
   @media (max-width:560px){
     .packet img { filter:none; }
     #packets { width:100%; gap:5px; }
-    .lottery { padding:10px 2vw; }
+    .lottery { padding:calc(var(--sub-top) + var(--sub-size) * 1.2 + 14px) 2vw 10px; }
     .code { font-size:8px; letter-spacing:1px; }
     h1, #introTitle { letter-spacing:3px; }
     :root { --tt-ls:3px; }
@@ -347,8 +350,7 @@
     </div>
     <div class="page10">
       <div class="vid">
-        <video id="player" controls preload="metadata" playsinline poster="poster-v10.jpg"
-               data-src="hd/奖励视频10-hd.mp4" data-src-mobile="奖励视频10.mp4"></video>
+        <video id="player" controls preload="metadata" playsinline poster="poster-v10.jpg" data-src="hd/奖励视频10-hd.mp4" data-src-mobile="奖励视频10.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 10 页的文字写在这里 -->
