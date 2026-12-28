@@ -82,6 +82,10 @@
     :root { --tt-ls:3px; }
   }
   .packet.gone { visibility:hidden; pointer-events:none; }
+  /* 红包逐个浮现：开场结束前先藏着，揭开时按顺序依次淡入 + 轻轻上浮放大 */
+  @keyframes pkIn { 0% { opacity:0; transform:translateY(26px) scale(.82); } 60% { opacity:1; } 100% { opacity:1; transform:none; } }
+  .packet.in { animation:pkIn .62s cubic-bezier(.22,1,.36,1) both; }
+  body.intro-on:not(.intro-reveal) .packet { opacity:0; }
   /* 红包下方的编号提示：大写英文字母（+32 得小写码值，个位数即页码） */
   .code { display:block; margin-top:2px; text-align:center;
           font-family:Consolas,"Courier New",monospace; font-weight:700;
@@ -358,7 +362,7 @@
     </div>
     <div class="page4">
       <div class="vid">
-        <video id="rv4" src="video4.mp4" controls preload="metadata" playsinline poster="poster-v4.jpg"></video>
+        <video id="rv4" controls preload="metadata" playsinline src="video4.mp4" poster="poster-v4.jpg"></video>
       </div>
       <div class="text">
         <!-- 第 4 页的文字写在这里 -->
@@ -437,6 +441,7 @@
       var t = gone.length;
       location.hash = String(map[t - 1]);
     };
+    b.style.animationDelay = (i * 0.115) + 's';
     box.appendChild(b);
   }
   for (var p = 1; p <= 10; p++) { new Image().src = (HQ ? "hd/reward" : "reward") + p + ".jpg"; }
@@ -537,6 +542,8 @@
       setTimeout(function () {
         intro.classList.add('bye');
         document.body.classList.add('intro-reveal');   // 页头 LOGO 同步淡入，接住位置
+        var pk = box.children;                         // 红包按顺序逐个浮现（第一排左→右，再第二排左→右）
+        for (var q = 0; q < pk.length; q++) pk[q].classList.add('in');
         setTimeout(function () {
           if (intro.parentNode) intro.parentNode.removeChild(intro);
           document.body.classList.remove('intro-on', 'intro-out', 'intro-reveal');
