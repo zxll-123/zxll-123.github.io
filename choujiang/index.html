@@ -15,14 +15,17 @@
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html { min-height:100%; background:#6b0a06; --bg-img:none; }
-  /* 背景固定铺满整屏，和内容高度解耦，手机/桌面都不会露边 */
+  /* 红包页背景：固定铺满整屏，和内容高度解耦，手机/桌面都不会露边；
+     中间叠一层很淡的暗角，让红红包和字母更清楚 */
   body::before {
     content:""; position:fixed; inset:0; z-index:-1;
     background-color:#6b0a06;
-    background-image:var(--bg-img);
-    background-position:center center;
-    background-size:cover;
-    background-repeat:no-repeat;
+    background-image:
+      radial-gradient(ellipse 72% 62% at 50% 52%, rgba(56,0,0,.32) 0%, rgba(56,0,0,.10) 58%, rgba(56,0,0,0) 100%),
+      var(--bg-img);
+    background-position:center center, center center;
+    background-size:cover, cover;
+    background-repeat:no-repeat, no-repeat;
   }
   body {
     min-height:100vh; overflow:hidden;
@@ -32,18 +35,43 @@
   }
   /* 抽奖 */
   .lottery { min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; }
-  h1 { font-size:clamp(26px,3.2vw,46px); letter-spacing:8px; color:#ffe9a8;
-       margin-bottom:clamp(16px,3vh,36px);
-       text-shadow:0 3px 0 #8a1b0d, 0 0 22px rgba(255,190,90,.75); }
+  /* 标题像参考视频里那样固定在左上角，做页头 LOGO（只在抽奖页显示，奖励页不受影响） */
+  :root { --tt-left:clamp(16px,3vw,44px); --tt-top:clamp(14px,3vh,32px);
+          --tt-size:clamp(18px,1.8vw,28px); --tt-ls:6px; }
+  h1 { position:fixed; left:var(--tt-left); top:var(--tt-top); z-index:2; margin:0; line-height:1.25;
+       font-size:var(--tt-size); font-weight:700; letter-spacing:var(--tt-ls); color:#ffe9a8;
+       text-shadow:0 3px 0 #8a1b0d, 0 0 22px rgba(255,190,90,.75);
+       transition:opacity .65s ease; }
+  /* 开场进行中页头 LOGO 先藏起来，等小长方体把「元旦抽奖」擦出来后再接管 */
+  body.intro-on:not(.intro-reveal) h1 { opacity:0; }
+  /* 标题下方的一句祝福语（页头和开场小字严格同位同款），字号放大、字距拉长 */
+  .sub { position:fixed; left:var(--tt-left); z-index:2; margin:0;
+         top:calc(var(--tt-top) + var(--tt-size) * 1.25 + clamp(8px,1.3vh,16px));
+         font-size:calc(var(--tt-size) * 0.92); font-weight:600; letter-spacing:calc(var(--tt-ls) * 1.8);
+         color:rgba(255,233,168,.97); white-space:nowrap;
+         text-shadow:0 2px 8px rgba(0,0,0,.9), 0 0 16px rgba(255,190,90,.4);
+         transition:opacity .65s ease; }
+  body.intro-on:not(.intro-reveal) #headSub { opacity:0; }
+  #introSub { z-index:3; clip-path:inset(-40% 104% -40% -4%); }
 
   #packets { display:grid; grid-template-columns:repeat(5,1fr); gap:clamp(10px,1.8vw,28px); width:min(1200px,94vw); }
   .packet { padding:0; border:0; background:none; cursor:pointer; }
   .packet img { width:100%; display:block; filter:drop-shadow(0 8px 12px rgba(0,0,0,.45)); }
   @media (max-width:560px){
     .packet img { filter:none; }
-    #packets { gap:8px; }
+    #packets { width:100%; gap:5px; }
+    .lottery { padding:10px 2vw; }
+    .code { font-size:8px; letter-spacing:1px; }
+    h1, #introTitle { letter-spacing:3px; }
+    :root { --tt-ls:3px; }
   }
   .packet.gone { visibility:hidden; pointer-events:none; }
+  /* 红包下方的编号提示：大写英文字母（+32 得小写码值，个位数即页码） */
+  .code { display:block; margin-top:2px; text-align:center;
+          font-family:Consolas,"Courier New",monospace; font-weight:700;
+          font-size:clamp(14px,1.7vw,24px); line-height:1.15;
+          letter-spacing:0; color:rgba(255,233,168,.9);
+          text-shadow:0 1px 4px rgba(0,0,0,.95), 0 0 10px rgba(255,190,90,.4); }
   #done { width:100%; margin-top:clamp(18px,3vh,32px); text-align:center;
           font-size:clamp(20px,2.4vw,34px); font-weight:700; letter-spacing:4px;
           color:#ffe9a8; display:none;
@@ -52,6 +80,15 @@
   body.is-reward .lottery { display:none; }
   body.is-reward .reward  { display:block; }
   .sheet { position:fixed; inset:0; background:#3a0000 center center / cover no-repeat; }
+  /* 奖励页左上角的页码牌 */
+  .num { position:fixed; z-index:6; left:clamp(12px,2.2vw,34px); top:clamp(12px,2.2vh,28px);
+         width:clamp(44px,3.6vw,62px); height:clamp(44px,3.6vw,62px); border-radius:50%;
+         display:none; align-items:center; justify-content:center;
+         font-size:clamp(20px,1.9vw,30px); font-weight:700; line-height:1; color:#7a1308;
+         background:radial-gradient(circle at 32% 28%, #fff6cf, #ffe08a 55%, #f2bf46);
+         border:2px solid rgba(255,247,215,.85);
+         box-shadow:0 0 0 1px rgba(122,19,8,.35), 0 6px 18px rgba(0,0,0,.5), 0 0 22px rgba(255,190,90,.45);
+         text-shadow:0 1px 0 rgba(255,255,255,.6); }
   .back { position:fixed; left:50%; bottom:26px; transform:translateX(-50%); z-index:5;
           border:0; border-radius:999px; padding:11px 36px; cursor:pointer;
           font-family:inherit; font-size:15px; letter-spacing:3px; color:#7a1308;
@@ -80,6 +117,37 @@
            align-items:center; justify-content:center;
            gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
   body.p9 .page9 { display:flex; }
+  /* 第 6 页：横版游戏视频，版式同第 9 页 */
+  .page6 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p6 .page6 { display:flex; }
+  /* 第 5 页：横版 MV，版式同第 6 页 */
+  .page5 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p5 .page5 { display:flex; }
+  /* 第 2 页：横版 MV，版式同第 5 页 */
+  .page2 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p2 .page2 { display:flex; }
+  /* 第 3 页：横版视频（青蛙人跳舞），版式同第 2 页 */
+  .page3 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p3 .page3 { display:flex; }
+  /* 第 8 页：横版视频（奶蛙跳舞），版式同第 3 页 */
+  .page8 { position:fixed; inset:0; display:none; z-index:4;
+           align-items:center; justify-content:center;
+           gap:clamp(24px,4vw,60px); padding:0 7vw 70px; }
+  body.p8 .page8 { display:flex; }
+  /* 视频 + 视频上方的说明文字 */
+  .vwrap { display:flex; flex-direction:column; align-items:center; gap:clamp(8px,1.4vh,16px); }
+  .vwrap .cap { font-size:clamp(16px,1.5vw,24px); font-weight:700; letter-spacing:3px;
+                color:#ffe9b0; text-shadow:0 2px 10px rgba(0,0,0,.9), 0 0 16px rgba(255,190,90,.45); }
+  .vwrap video { width:min(56vw,860px); height:auto; max-height:56vh; display:block;
+                 border-radius:10px; background:#000; box-shadow:0 12px 30px rgba(0,0,0,.55); }
   .mvbox video { width:min(56vw,860px); height:auto; max-height:62vh; display:block;
                  border-radius:10px; background:#000; box-shadow:0 12px 30px rgba(0,0,0,.55); }
   .page10 .vid video { width:auto; height:auto; max-width:min(86vw,1100px); max-height:70vh; }
@@ -89,28 +157,114 @@
           display:flex; align-items:center; justify-content:center;
           font-size:clamp(15px,1.3vw,20px); letter-spacing:2px; line-height:1.9;
           color:#ffe9b0; text-shadow:0 2px 10px rgba(0,0,0,.85); }
+  /* ===== 开场动画 ===== */
+  #intro { position:fixed; inset:0; z-index:50; }
+  #intro.bye { opacity:0; transition:opacity .65s ease; pointer-events:none; }
+  /* iOS 26 Liquid Glass 液态玻璃层：24px 强模糊（约九成糊化，背景只剩色彩光影）+ 薄乳白通透本体色 + 厚边镜面高光；不加斜向光带、不加磨砂噪点 */
+  #frost { position:absolute; inset:0; display:flex; flex-direction:column;
+           align-items:center; justify-content:center; gap:clamp(14px,2.4vh,22px);
+           overflow:hidden;
+           background:
+             /* 玻璃本体色：薄薄一层乳白通透感，后面的红包和背景都能透出来 */
+             linear-gradient(180deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,.065) 22%, rgba(255,255,255,.045) 55%, rgba(255,255,255,.08) 100%);
+           /* 非 Chromium 浏览器：液态玻璃（适度模糊 + 提高饱和度让颜色鲜活） */
+           -webkit-backdrop-filter:blur(24px) saturate(1.75) brightness(1.08) contrast(1.02);
+           backdrop-filter:blur(24px) saturate(1.75) brightness(1.08) contrast(1.02);
+           /* Fresnel 镜面厚边：顶边最亮、左边次之、底边一点回弹；内圈柔光做出玻璃厚度 */
+           box-shadow:
+             inset 0 2px 0 rgba(255,255,255,.92),
+             inset 2px 0 0 rgba(255,255,255,.52),
+             inset -2px 0 0 rgba(255,255,255,.24),
+             inset 0 -2px 0 rgba(255,255,255,.36),
+             inset 0 0 0 1px rgba(255,255,255,.12),
+             inset 0 22px 28px -16px rgba(255,255,255,.55),
+             inset 0 -22px 28px -16px rgba(255,255,255,.34),
+             inset 0 0 140px rgba(255,255,255,.10);
+           transition:opacity .9s ease; }
+  /* 镜面高光层：只有顶部和左侧贴边的一条细亮线，不加任何斜向光、光带或柔光团 */
+  #frost::before { content:""; position:absolute; inset:0; pointer-events:none; z-index:0;
+           background:
+             linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.12) 1.5px, rgba(255,255,255,0) 3px),
+             linear-gradient(90deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.08) 1.5px, rgba(255,255,255,0) 3px); }
+  body.intro-out #frost { opacity:0; pointer-events:none; }
+  /* 一直转圈的按钮：双层描边反向旋转，中间一个“开”字 */
+  #openBtn { position:relative; z-index:2; width:clamp(96px,10vw,132px); aspect-ratio:1;
+             border:0; border-radius:50%; cursor:pointer;
+             display:flex; align-items:center; justify-content:center;
+             background:radial-gradient(circle at 35% 28%, #fff6cf, #f5c35a 58%, #d9a437);
+             box-shadow:0 0 0 1px rgba(122,19,8,.35), 0 10px 30px rgba(0,0,0,.5), 0 0 34px rgba(255,190,90,.55);
+             transition:transform .15s ease; }
+  #openBtn:active { transform:scale(.93); }
+  #openBtn b { font-size:clamp(24px,2.4vw,34px); font-weight:700; color:#7a1308;
+               letter-spacing:2px; text-shadow:0 1px 0 rgba(255,255,255,.55); }
+  #openBtn .ring { position:absolute; inset:-11px; border-radius:50%;
+                   border:2px dashed rgba(255,233,168,.9);
+                   animation:spin 2.6s linear infinite; }
+  #openBtn .ring.r2 { inset:-24px; border:2px dotted rgba(255,233,168,.55);
+                      animation:spin 5.2s linear infinite reverse; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  #introHint { z-index:2; font-size:clamp(12px,1.1vw,15px); letter-spacing:8px;
+               color:rgba(255,233,176,.92); text-shadow:0 2px 8px rgba(0,0,0,.8); }
+  /* 红/白小长方体：只包住左上角那行小字「元旦抽奖」，和标题严格同位，不是全屏大块
+     参考视频里每行标题有一套“色块从左侧伸长盖住字 → 原点翻到右侧缩回零刮走”的滑块 */
+  #wipeBox { position:fixed; left:calc(var(--tt-left) - 14px); top:calc(var(--tt-top) - 8px); z-index:3;
+             padding:8px 14px 10px; pointer-events:none; }
+  #wipeBox .bar { position:absolute; inset:0; transform:scaleX(0); transform-origin:left center;
+                  will-change:transform; border-radius:2px; }
+  #redBar { z-index:1;
+            background:linear-gradient(180deg, #ff7a5c 0%, #e12a1b 30%, #c0150d 70%, #8e0c07 100%);
+            box-shadow:0 5px 14px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.25); }
+  #whiteBar { z-index:2;
+              background:linear-gradient(180deg, #ffffff 0%, #fff8e8 45%, #f3dcae 100%);
+              box-shadow:0 5px 14px rgba(0,0,0,.45), inset 0 1px 0 #fff, inset 0 -2px 0 rgba(160,120,40,.3); }
+  #introTitle { position:relative; z-index:3; margin:0; padding:0; line-height:1.25;
+                font-size:var(--tt-size); font-weight:700; letter-spacing:var(--tt-ls);
+                color:#ffe9a8; white-space:nowrap;
+                text-shadow:0 3px 0 #8a1b0d, 0 0 22px rgba(255,190,90,.75);
+                clip-path:inset(-60% 100% -60% -6%); }
+  /* 开场时红包不隐藏：液态玻璃是通透的，要能透过它清楚看到红包页上全部 10 个红包和背景 */
+  body.intro-on .packet { pointer-events:none; }
   /* 手机竖屏：横版 MV 改成上下排列，视频占满宽度 */
   @media (max-width:820px){
-    .page1, .page7, .page9 { flex-direction:column; gap:16px; padding:0 4vw 92px; }
+    .page1, .page2, .page3, .page5, .page6, .page7, .page8, .page9 { flex-direction:column; gap:16px; padding:0 4vw 92px; }
     .mvbox { width:100%; display:flex; justify-content:center; }
     .mvbox video { width:92vw; max-width:none; max-height:56vh; }
-    .page1 .text, .page7 .text, .page9 .text { flex:0 0 auto; align-self:auto; max-width:none; }
+    .vwrap { width:100%; }
+    .vwrap video { width:92vw; max-height:50vh; }
+    .page1 .text, .page2 .text, .page3 .text, .page5 .text, .page6 .text, .page7 .text, .page8 .text, .page9 .text { flex:0 0 auto; align-self:auto; max-width:none; }
   }
 </style>
 </head>
 <body>
+  <!-- 开场：iOS 26 液态玻璃 + 转圈按钮；点击后红白小长方体只在小字「元旦抽奖」上擦出 -->
+  <div id="intro">
+    <div id="frost">
+      <button id="openBtn" type="button" aria-label="开启">
+        <span class="ring"></span><span class="ring r2"></span><b>开</b>
+      </button>
+      <p id="introHint">点 击 开 启</p>
+    </div>
+    <div id="wipeBox">
+      <div class="bar" id="redBar"></div>
+      <div class="bar" id="whiteBar"></div>
+      <h2 id="introTitle">元旦抽奖</h2>
+    </div>
+    <p class="sub" id="introSub">祝大家元旦快乐</p>
+  </div>
   <!-- 抽奖页 -->
   <div class="lottery">
-    <h1>元 旦 抽 奖</h1>
+    <h1>元旦抽奖</h1>
+    <p class="sub" id="headSub">祝大家元旦快乐</p>
     <div id="packets"></div>
     <p id="done">十个红包已经全部开完，祝大家新年快乐！</p>
   </div>
-  <!-- 奖励页：一张整屏图片，第 10 页多一块视频 -->
+  <!-- 奖励页：一张整屏图片，部分页面多一块视频 -->
   <div class="reward">
     <div class="sheet" id="sheet"></div>
+    <div class="num" id="num"></div>
     <div class="page1">
       <div class="mvbox">
-        <video id="mv" controls playsinline poster="poster-mv.jpg" preload="metadata" data-src="mv-hd.mp4" data-src-mobile="mv-480.mp4"></video>
+        <video id="mv" controls preload="metadata" playsinline data-src="mv-hd.mp4" data-src-mobile="mv-480.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 1 页的文字写在这里 -->
@@ -118,26 +272,66 @@
     </div>
     <div class="page7">
       <div class="mvbox">
-        <video id="rv7" controls playsinline poster="poster-v7.jpg"
-               preload="metadata" data-src="hd/video7-hd.mp4" data-src-mobile="video7.mp4"></video>
+        <video id="rv7" controls preload="metadata" playsinline poster="poster-v7.jpg" data-src="hd/video7-hd.mp4" data-src-mobile="video7.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 7 页的文字写在这里 -->
       </div>
     </div>
+    <div class="page6">
+      <div class="mvbox">
+        <video id="rv6" src="video6.mp4" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 6 页的文字写在这里 -->
+      </div>
+    </div>
     <div class="page9">
       <div class="mvbox">
-        <video id="rv9" controls playsinline poster="poster-v9.jpg"
-               preload="metadata" data-src="hd/video9-hd.mp4" data-src-mobile="video9.mp4"></video>
+        <video id="rv9" controls preload="metadata" playsinline poster="poster-v9.jpg" data-src="hd/video9-hd.mp4" data-src-mobile="video9.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 9 页的文字写在这里 -->
       </div>
     </div>
+    <div class="page2">
+      <div class="mvbox">
+        <video id="rv2" src="video2.mp4" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 2 页的文字写在这里 -->
+      </div>
+    </div>
+    <div class="page5">
+      <div class="mvbox">
+        <video id="rv5" src="video5.mp4" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 5 页的文字写在这里 -->
+      </div>
+    </div>
+    <div class="page3">
+      <div class="vwrap">
+        <p class="cap">模仿视频中的舞蹈</p>
+        <video id="rv3" src="video3.mp4" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 3 页的文字写在这里 -->
+      </div>
+    </div>
+    <div class="page8">
+      <div class="vwrap">
+        <p class="cap">模仿视频中的舞蹈</p>
+        <video id="rv8" src="video8.mp4" controls preload="metadata" playsinline></video>
+      </div>
+      <div class="text">
+        <!-- 第 8 页的文字写在这里 -->
+      </div>
+    </div>
     <div class="page10">
       <div class="vid">
-        <video id="player" controls playsinline poster="poster-v10.jpg"
-               preload="metadata" data-src="hd/奖励视频10-hd.mp4" data-src-mobile="奖励视频10.mp4"></video>
+        <video id="player" controls preload="metadata" playsinline poster="poster-v10.jpg"
+               data-src="hd/奖励视频10-hd.mp4" data-src-mobile="奖励视频10.mp4"></video>
       </div>
       <div class="text">
         <!-- 第 10 页的文字写在这里 -->
@@ -145,7 +339,7 @@
     </div>
     <div class="page4">
       <div class="vid">
-        <video id="rv4" src="video4.mp4" controls playsinline poster="poster-v4.jpg" preload="metadata"></video>
+        <video id="rv4" src="video4.mp4" controls preload="metadata" playsinline poster="poster-v4.jpg"></video>
       </div>
       <div class="text">
         <!-- 第 4 页的文字写在这里 -->
@@ -154,10 +348,10 @@
     <button class="back" id="back">返回抽奖</button>
   </div>
 <script>
-  var TOTAL = 10;           
+  var TOTAL = 10;
   var HQ    = window.innerWidth > 820;   // 电脑 / 希沃白板：原画质
   var IMG   = HQ ? "hd/packet.png" : "packet.png";
-  var gone  = [];           
+  var gone  = [];
   var box    = document.getElementById('packets');
   var sheet  = document.getElementById('sheet');
   var done   = document.getElementById('done');
@@ -166,24 +360,67 @@
   var rv4    = document.getElementById('rv4');
   var rv7    = document.getElementById('rv7');
   var rv9    = document.getElementById('rv9');
+  var rv6    = document.getElementById('rv6');
+  var rv5    = document.getElementById('rv5');
+  var rv2    = document.getElementById('rv2');
+  var rv3    = document.getElementById('rv3');
+  var rv8    = document.getElementById('rv8');
+  var num    = document.getElementById('num');
+  // 移动端优先用压缩版，省流量
+  var isPhone = !HQ;
+  [['mv', mv], ['player', player], ['rv7', rv7], ['rv9', rv9]].forEach(function (pair) {
+    var el = pair[1];
+    el.src = (isPhone && el.getAttribute('data-src-mobile')) ? el.getAttribute('data-src-mobile') : el.getAttribute('data-src');
+  });
+  // 第 1 个红包固定给第 1 页、第 10 个固定给第 10 页，中间的 2~9 每次打开随机打乱
+  var map = (function () {
+    var mid = [2,3,4,5,6,7,8,9];
+    for (var i = mid.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = mid[i]; mid[i] = mid[j]; mid[j] = t;
+    }
+    var m = [1];
+    for (var k = 0; k < mid.length; k++) { m.push(mid[k]); }
+    m.push(10);
+    return m;
+  })();
+  // 大写字母 + 32 得到小写 ASCII 码值，该码值的个位数就是它对应的页码
+  function asc(v) {
+    for (var c = 70; c <= 77; c++) {           // F~M：102~109，个位正好 2~9
+      if (((c + 32) % 10) === v) { return String.fromCharCode(c); }
+    }
+    for (var c2 = 65; c2 <= 90; c2++) {        // 兜底，保证任何页都能拿到字母
+      if (((c2 + 32) % 10) === v) { return String.fromCharCode(c2); }
+    }
+    return '';
+  }
+  // 把“本次的随机排列 + 已经点过几个”同步到 localStorage，
+  // 供同目录的「数字抽奖.html」读取，算出下一次点击会进第几页
+  function syncState() {
+    try {
+      localStorage.setItem('yd2026_state', JSON.stringify({ map: map, gone: gone.length }));
+    } catch (e) {}
+  }
+  syncState();
   // 红包
   for (let i = 0; i < TOTAL; i++) {
     var b = document.createElement('button');
     b.className = 'packet';
-    b.innerHTML = '<img src="' + IMG + '" alt="红包" decoding="async">';
+    // 第 1 个和第 10 个固定，不标注；中间 8 个在红包下方写大写字母（+32 后小写码值个位＝页码）
+    // 字母是按“第几次点击”标注的：从左到右、从上到下第 k 个位置的字母，就是第 k 次点击要打开的页面
+    var tag = (i === 0 || i === TOTAL - 1) ? '' : '<span class="code">' + asc(map[i]) + '</span>';
+    b.innerHTML = '<img src="' + IMG + '" alt="红包" decoding="async">' + tag;
     b.onclick = function () {
-      gone.push(i);               
-      location.hash = gone.length;  
+      if (gone.indexOf(i) > -1) return;
+      gone.push(i);
+      syncState();                               // 每次点击都更新，数字抽奖那边立刻能读到
+      // 按“第几次点击”决定页号：第 t 次点击 → map 里第 t 个页码
+      var t = gone.length;
+      location.hash = String(map[t - 1]);
     };
     box.appendChild(b);
   }
-  // 移动端优先用 480p 版本，省一半以上流量
-  var isPhone = !HQ;
-  [['mv', mv], ['player', player], ['rv7', rv7], ['rv9', rv9]].forEach(function (pair) {
-    var el = pair[1];
-    var small = el.getAttribute('data-src-mobile');
-    el.src = (isPhone && small) ? small : el.getAttribute('data-src');
-  });
+  for (var p = 1; p <= 10; p++) { new Image().src = (HQ ? "hd/reward" : "reward") + p + ".jpg"; }
   function render() {
     var n = location.hash.replace('#', '');
     var isReward = n !== '' && gone.length > 0;
@@ -192,29 +429,89 @@
     var isFourth = isReward && n === '4';          // 第 4 页显示视频
     var isSeventh = isReward && n === '7';         // 第 7 页显示 MV
     var isNinth = isReward && n === '9';           // 第 9 页显示《雨爱》司凤版 MV
-    document.body.className = (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '') + (isFourth ? ' p4' : '') + (isSeventh ? ' p7' : '') + (isNinth ? ' p9' : '');
-    if (!isLast)  player.pause();           
+    var isSixth = isReward && n === '6';           // 第 6 页显示《反乌托邦》游戏视频
+    var isFifth = isReward && n === '5';           // 第 5 页显示《只对你有感觉》加速版 MV
+    var isSecond = isReward && n === '2';          // 第 2 页显示《七里香》MV
+    var isThird  = isReward && n === '3';          // 第 3 页显示青蛙人跳舞
+    var isEighth = isReward && n === '8';          // 第 8 页显示奶蛙二摆舞
+    // 开场进行中要保留 intro-on / intro-out，不能被本行重置掉
+    var introCls = (document.body.className.match(/intro-(?:on|out|reveal)/g) || []).join(' ');
+    document.body.className = (introCls ? introCls + ' ' : '') + (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '') + (isFourth ? ' p4' : '') + (isSeventh ? ' p7' : '') + (isNinth ? ' p9' : '') + (isSixth ? ' p6' : '') + (isFifth ? ' p5' : '') + (isSecond ? ' p2' : '') + (isThird ? ' p3' : '') + (isEighth ? ' p8' : '');
+    if (!isLast)  player.pause();
     if (!isFirst) mv.pause();
-    if (!isFourth) rv4.pause();              
-    if (!isSeventh) rv7.pause();              
+    if (!isFourth) rv4.pause();
+    if (!isSeventh) rv7.pause();
     if (!isNinth) rv9.pause();
+    if (!isSixth) rv6.pause();
+    if (!isFifth) rv5.pause();
+    if (!isSecond) rv2.pause();
+    if (!isThird)  rv3.pause();
+    if (!isEighth) rv8.pause();
     if (isReward) {
       sheet.style.backgroundImage = 'url("' + (HQ ? "hd/reward" : "reward") + n + '.jpg")';
-      var nxt = parseInt(n, 10) + 1;                 // 只预载下一页
-      if (nxt <= TOTAL) { new Image().src = (HQ ? "hd/reward" : "reward") + nxt + ".jpg"; }
+      num.textContent = n;
+      num.style.display = 'flex';
       return;
     }
+    num.style.display = 'none';
     // 回到抽奖页
     var all = box.children;
     for (var k = 0; k < all.length; k++) {
       if (gone.indexOf(k) > -1) all[k].className = 'packet gone';
     }
     done.style.display  = gone.length >= TOTAL ? 'block' : 'none';
-    box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';  
+    box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';
   }
   window.onhashchange = render;
   // 返回抽奖页
   document.getElementById('back').onclick = function () { location.hash = ''; };
+  // ===== 开场动画 =====
+  (function () {
+    var intro = document.getElementById('intro');
+    // 带 #页码 直接打开（如分享链接）时跳过开场
+    if (location.hash) { intro.parentNode.removeChild(intro); return; }
+    document.body.classList.add('intro-on');
+    document.getElementById('openBtn').addEventListener('click', function () {
+      if (document.body.classList.contains('intro-out')) return;
+      document.body.classList.add('intro-out');
+      // 红/白小长方体只在左上角小字「元旦抽奖」上擦过（参考视频：色块伸长盖字 → 原点翻右缩回零刮走 → 字留在痕迹里）
+      var red   = document.getElementById('redBar');
+      var white = document.getElementById('whiteBar');
+      var title = document.getElementById('introTitle');
+      var sub   = document.getElementById('introSub');
+      var EASE  = 'cubic-bezier(.72,0,.18,1)';
+      red.style.transition   = 'transform .38s ' + EASE;
+      white.style.transition = 'transform .38s ' + EASE;
+      title.style.transition = 'clip-path .5s ' + EASE;
+      sub.style.transition   = 'clip-path .45s ' + EASE;
+      // 1) 红长方体从左侧伸长，单独停一小拍
+      setTimeout(function () { red.style.transform = 'scaleX(1)'; }, 150);
+      // 2) 白长方体快速跟上，盖住红条
+      setTimeout(function () { white.style.transform = 'scaleX(1)'; }, 430);
+      // 3) 原点翻到右侧缩回零，把红/白一起擦走；小字随白条痕迹从左往右揭开
+      setTimeout(function () {
+        red.style.transformOrigin   = 'right center';
+        white.style.transformOrigin = 'right center';
+        void red.offsetWidth;
+        red.style.transition   = 'transform .5s ' + EASE;
+        white.style.transition = 'transform .5s ' + EASE;
+        red.style.transform   = 'scaleX(0)';
+        white.style.transform = 'scaleX(0)';
+        title.style.clipPath  = 'inset(-60% -6% -60% -6%)';
+        // 祝福语紧跟在小字后面从左往右揭开
+        setTimeout(function () { sub.style.clipPath = 'inset(-40% -4% -40% -4%)'; }, 130);
+      }, 880);
+      // 小字擦完、开场层整体淡出并移除（与页头标题/祝福语同位同款，无缝衔接）
+      setTimeout(function () {
+        intro.classList.add('bye');
+        document.body.classList.add('intro-reveal');   // 页头 LOGO 同步淡入，接住位置
+        setTimeout(function () {
+          if (intro.parentNode) intro.parentNode.removeChild(intro);
+          document.body.classList.remove('intro-on', 'intro-out', 'intro-reveal');
+        }, 650);
+      }, 1480);
+    }, { once: true });
+  })();
   render();
 </script>
 <script src="/hit.js" async></script>
