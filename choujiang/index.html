@@ -543,7 +543,14 @@
         intro.classList.add('bye');
         document.body.classList.add('intro-reveal');   // 页头 LOGO 同步淡入，接住位置
         var pk = box.children;                         // 红包按顺序逐个浮现（第一排左→右，再第二排左→右）
-        for (var q = 0; q < pk.length; q++) pk[q].classList.add('in');
+        for (var q = 0; q < pk.length; q++) (function (el) {
+          el.classList.add('in');
+          // 动画播完就摘掉 .in，避免从奖励页返回时红包又重播一遍浮现
+          el.addEventListener('animationend', function h() {
+            el.classList.remove('in');
+            el.removeEventListener('animationend', h);
+          });
+        })(pk[q]);
         setTimeout(function () {
           if (intro.parentNode) intro.parentNode.removeChild(intro);
           document.body.classList.remove('intro-on', 'intro-out', 'intro-reveal');
