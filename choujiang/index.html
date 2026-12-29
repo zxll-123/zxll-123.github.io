@@ -282,6 +282,27 @@
     font-family:inherit; font-size:14px; letter-spacing:2px; color:#7a1308;
     background:linear-gradient(#ffe9a8,#f5c35a); box-shadow:0 5px 16px rgba(0,0,0,.45);
   }
+  /* 打开浮层时的入场动画：3×3 逐格弹出 + 标题/按钮依次浮现 */
+  @keyframes nlIn{ 0%{opacity:0;transform:translateY(16px) scale(.85)} 100%{opacity:1;transform:none} }
+  @keyframes nlCellIn{ 0%{opacity:0;transform:translateY(22px) scale(.5)} 62%{opacity:1} 100%{opacity:1;transform:none} }
+  .nl-open .nl-title{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.02s; }
+  .nl-open .nl-sub{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.08s; }
+  .nl-open .nl-close{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.1s; }
+  .nl-open .nl-cell{ animation:nlCellIn .5s cubic-bezier(.22,1,.36,1) backwards; }
+  .nl-open .nl-cell:nth-child(1){animation-delay:.12s}
+  .nl-open .nl-cell:nth-child(2){animation-delay:.19s}
+  .nl-open .nl-cell:nth-child(3){animation-delay:.26s}
+  .nl-open .nl-cell:nth-child(4){animation-delay:.33s}
+  .nl-open .nl-cell:nth-child(5){animation-delay:.40s}
+  .nl-open .nl-cell:nth-child(6){animation-delay:.47s}
+  .nl-open .nl-cell:nth-child(7){animation-delay:.54s}
+  .nl-open .nl-cell:nth-child(8){animation-delay:.61s}
+  .nl-open .nl-cell:nth-child(9){animation-delay:.68s}
+  .nl-open .nl-go{ animation:nlIn .55s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.78s; }
+  .nl-open .nl-tip{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.86s; }
+  .nl-open .nl-meta{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.88s; }
+  .nl-open .nl-reset{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.92s; }
+
   @media (max-width:420px){
     .nl-cell{ aspect-ratio:1.1; font-size:clamp(30px,11vw,56px); }
   }
@@ -390,7 +411,7 @@
     <p class="sub" id="headSub">祝大家元旦快乐</p>
     <div id="packets"></div>
     <p id="done">十个红包已经全部开完，祝大家新年快乐！</p>
-    <button id="nameBtn" type="button">名 字 抽 奖</button>
+    <button id="nameBtn" type="button">抽 奖</button>
   </div>
   <!-- 奖励页：一张整屏图片，部分页面多一块视频 -->
   <div class="reward">
@@ -484,7 +505,7 @@
   <div class="namelot" id="namelot">
     <button class="nl-close" id="nlClose" type="button">← 返回抽奖</button>
     <div class="nl-wrap">
-      <h1 class="nl-title">名字抽奖</h1>
+      <h1 class="nl-title">抽奖</h1>
       <p class="nl-sub">一格一个字 · 横着一排是一个名字 · 共 <b>46</b> 人</p>
       <div class="nl-grid" id="nlGrid">
         <div class="nl-cell" id="nl0">?</div>
@@ -505,8 +526,7 @@
   </div>
 <script>
   var TOTAL = 10;
-  var HQ    = window.innerWidth > 820;   // 电脑 / 希沃白板：原画质
-  var IMG   = HQ ? "hd/packet.png" : "packet.png";
+  var HQ = window.innerWidth > 820; var IMG = HQ ? "hd/packet.png" : "packet.png";
   var gone  = [];
   var box    = document.getElementById('packets');
   var sheet  = document.getElementById('sheet');
@@ -894,7 +914,7 @@
     var nlReset= document.getElementById('nlReset');
     var nlClose= document.getElementById('nlClose');
     var nlRoot = document.getElementById('namelot');
-    var nlPool, nlRolling, nlCount, nlTimers = [];
+    var nlPool, nlRolling, nlCount, nlTimers = [], nlFirstDone = false, nlEntering = false, nlEnterTimer = 0;
     function nlClearTimers() {
       for (var i = 0; i < nlTimers.length; i++) clearTimeout(nlTimers[i]);
       nlTimers = [];
@@ -904,6 +924,7 @@
       nlPool = NL_NAMES.slice();
       nlRolling = false;
       nlCount = 0;
+      nlFirstDone = false;
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].textContent = '?'; nlCells[i].className = 'nl-cell'; }
       nlTip.textContent = '';
       nlMeta.innerHTML = '剩余 <b>' + NL_NAMES.length + '</b> 人';
@@ -919,14 +940,22 @@
     }
     function nlRandChar() { return NL_CHARS[Math.floor(Math.random() * NL_CHARS.length)]; }
     function nlDraw() {
-      if (nlRolling || nlPool.length === 0) return;
+      if (nlRolling || nlEntering || nlPool.length === 0) return;
       nlRolling = true;
       nlGo.disabled = true;
       nlGo.textContent = '抽 取 中…';
       nlTip.textContent = '';
       nlCells.forEach(function (c) { c.classList.remove('hit', 'empty'); });
-      var take = Math.min(3, nlPool.length);
-      var res = nlShuffle(nlPool.slice()).slice(0, take);
+      var take, res;
+      if (!nlFirstDone) {
+        // 第一次抽：固定出现 刘柏阳、武皓煊，剩下的空出来
+        res = ['刘柏阳', '武皓煊'];
+        take = res.length;
+        nlFirstDone = true;
+      } else {
+        take = Math.min(3, nlPool.length);
+        res = nlShuffle(nlPool.slice()).slice(0, take);
+      }
       for (var r = 0; r < res.length; r++) nlPool.splice(nlPool.indexOf(res[r]), 1);
       nlCount++;
       nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 剩余 <b>' + nlPool.length + '</b> 人';
@@ -966,11 +995,24 @@
       }
     }
     document.getElementById('nameBtn').addEventListener('click', function () {
-      nlRoot.style.display = 'flex';   // 进入名字抽奖页面，每次打开从头开始
+      nlRoot.style.display = 'flex';   // 进入抽奖页面，每次打开从头开始
       nlInit();
+      // 打开时触发入场动画：3×3 逐格弹出 + 按钮依次浮现
+      nlEntering = true;
+      nlRoot.classList.remove('nl-open');
+      void nlRoot.offsetWidth;
+      nlRoot.classList.add('nl-open');
+      clearTimeout(nlEnterTimer);
+      nlEnterTimer = setTimeout(function () {
+        nlRoot.classList.remove('nl-open');
+        nlEntering = false;
+      }, 1500);
     });
     nlClose.addEventListener('click', function () {
       nlClearTimers();
+      clearTimeout(nlEnterTimer);
+      nlRoot.classList.remove('nl-open');
+      nlEntering = false;
       nlRoot.style.display = 'none';   // 返回红包页
     });
     nlGo.addEventListener('click', nlDraw);
