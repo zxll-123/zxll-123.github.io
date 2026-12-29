@@ -454,7 +454,7 @@
     var tag = (i === 0 || i === TOTAL - 1) ? '' : '<span class="code">' + asc(map[i]) + '</span>';
     b.innerHTML = '<img src="' + IMG + '" alt="红包" decoding="async">' + tag;
     b.onclick = function () {
-      if (exiting || replaying) return;
+      if (exiting) return;
       if (gone.indexOf(i) > -1) return;
       gone.push(i);
       syncState();                               // 每次点击都更新，数字抽奖那边立刻能读到
@@ -629,45 +629,34 @@
       return;
     }
     num.style.display = 'none';
-    // 回到抽奖页
+    // 回到抽奖页：直接完整显示（不再重播文字/红包的出现动画）
     var all = box.children;
     for (var k = 0; k < all.length; k++) {
       all[k].className = 'packet' + (gone.indexOf(k) > -1 ? ' gone' : '');
       all[k].style.animationDelay = (k * 0.115) + 's';
+      all[k].style.opacity = '';
+      var cds = all[k].querySelectorAll('.code');
+      for (var cj = 0; cj < cds.length; cj++) cds[cj].style.opacity = '';
     }
+    done.style.opacity = '';
     // 清掉离场动画痕迹：左上角两行字恢复显示，擦除用的长方体藏起来
-    // （若正准备重播入场动画，文字/擦除框先保持“还没出现”的状态，交给 startReplayEntrance）
-    if (!replayPending) {
-      var h1El = document.querySelector('h1'), hsEl = document.getElementById('headSub');
-      if (h1El) { h1El.style.transition = ''; h1El.style.opacity = ''; }
-      if (hsEl) { hsEl.style.transition = ''; hsEl.style.opacity = ''; }
-      // 开场层还在时不能把开场用的擦除框藏掉（修复：首屏 render() 提前藏了 wipeBox 导致出现动画消失）
-      if (!document.getElementById('intro')) {
-        ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
-      }
+    var h1El = document.querySelector('h1'), hsEl = document.getElementById('headSub');
+    if (h1El) { h1El.style.transition = ''; h1El.style.opacity = ''; }
+    if (hsEl) { hsEl.style.transition = ''; hsEl.style.opacity = ''; }
+    // 开场层还在时不能把开场用的擦除框藏掉（修复：首屏 render() 提前藏了 wipeBox 导致出现动画消失）
+    if (!document.getElementById('intro')) {
+      ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
     }
     done.style.display  = gone.length >= TOTAL ? 'block' : 'none';
     box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';
-    if (replayPending) setTimeout(startReplayEntrance, 30);   // 返回抽奖页后重播“出现动画”
   }
   window.onhashchange = render;
-  // ===== 返回抽奖页：奖励窗口先缩小 → 缩小的窗口向上飞出屏幕 → 文字擦出动画 + 红包逐个浮现 重播 =====
-  var backing = false, replayPending = false, replaying = false;
+  // ===== 返回抽奖页：奖励窗口先缩小 → 缩小的窗口向上飞出屏幕 → 直接显示抽奖页（不重播出现动画） =====
+  var backing = false;
   document.getElementById('back').onclick = function () {
-    if (backing || exiting || replaying || replayPending) return;
+    if (backing || exiting) return;
     backing = true;
     var rew = document.querySelector('.reward');
-    var h1El = document.querySelector('h1'), hsEl = document.getElementById('headSub');
-    // 先把抽奖页预置成“文字、红包都还没出现”的状态（此刻藏在奖励页后面，看不见）
-    h1El.style.transition = 'none'; h1El.style.opacity = '0';
-    hsEl.style.transition = 'none'; hsEl.style.opacity = '0';
-    var pk = box.children;
-    for (var i = 0; i < pk.length; i++) {
-      pk[i].className = 'packet' + (gone.indexOf(i) > -1 ? ' gone' : '');
-      pk[i].style.opacity = '0';
-      var cs = pk[i].querySelectorAll('.code');
-      for (var j = 0; j < cs.length; j++) cs[j].style.opacity = '0';
-    }
     // ① 奖励页面窗口缩小（周围露出来的就是底层的红包页背景图）
     rew.style.transformOrigin = '50% 50%';
     rew.style.transition = 'transform .46s cubic-bezier(.22,1,.36,1), border-radius .46s ease, box-shadow .46s ease';
@@ -682,70 +671,11 @@
       rew.style.transform = 'scale(.84) translateY(-125vh)';
       setTimeout(function () {
         rew.style.cssText = '';
-        replayPending = true;
-        location.hash = '';            // render 会把抽奖页恢复出来，然后触发 startReplayEntrance
+        backing = false;
+        location.hash = '';            // 抽奖页整体直接出现
       }, 640);
     }, 470);
   };
-  // 重播第一次点开时的出现动画：两行字红白长方体擦出（先标题后祝福语）→ 红包逐个浮现
-  function startReplayEntrance() {
-    replayPending = false;
-    backing = false;
-    replaying = true;
-    var h1El = document.querySelector('h1'), hsEl = document.getElementById('headSub');
-    var wb = document.getElementById('wipeBox'), wb2 = document.getElementById('wipeBox2');
-    var red = document.getElementById('redBar'), white = document.getElementById('whiteBar'), title = document.getElementById('introTitle');
-    var red2 = document.getElementById('subRedBar'), white2 = document.getElementById('subWhiteBar'), sub = document.getElementById('introSub');
-    var EASE = 'cubic-bezier(.72,0,.18,1)';
-    done.style.opacity = '';
-    var hasWipe = !!(wb && wb2 && red && white && title && red2 && white2 && sub);
-    if (hasWipe) {
-      wb.style.display = 'block'; wb2.style.display = 'block';
-      red.style.transition = white.style.transition = title.style.transition = 'none';
-      red.style.transformOrigin = white.style.transformOrigin = 'left center';
-      red.style.transform = 'scaleX(0)'; white.style.transform = 'scaleX(0)';
-      title.style.clipPath = 'inset(-60% 100% -60% -6%)';
-      red2.style.transition = white2.style.transition = sub.style.transition = 'none';
-      red2.style.transformOrigin = white2.style.transformOrigin = 'left center';
-      red2.style.transform = 'scaleX(0)'; white2.style.transform = 'scaleX(0)';
-      sub.style.clipPath = 'inset(-40% 100% -40% -4%)';
-      void wb.offsetWidth;
-      function lineIn(r, w, tx, openClip, base) {
-        setTimeout(function () { r.style.transition = 'transform .36s ' + EASE; r.style.transform = 'scaleX(1)'; }, base);
-        setTimeout(function () { w.style.transition = 'transform .36s ' + EASE; w.style.transform = 'scaleX(1)'; }, base + 280);
-        setTimeout(function () {
-          r.style.transformOrigin = w.style.transformOrigin = 'right center';
-          void r.offsetWidth;
-          r.style.transition = 'transform .46s ' + EASE;
-          w.style.transition = 'transform .46s ' + EASE;
-          r.style.transform = 'scaleX(0)'; w.style.transform = 'scaleX(0)';
-          tx.style.transition = 'clip-path .46s ' + EASE;
-          tx.style.clipPath = openClip;
-        }, base + 730);
-      }
-      lineIn(red, white, title, 'inset(-60% -6% -60% -6%)', 60);
-      lineIn(red2, white2, sub, 'inset(-40% -4% -40% -4%)', 1310);
-    }
-    // 两行都擦完：收掉擦除框、真实文字接位，随后红包逐个浮现
-    setTimeout(function () {
-      if (wb) wb.style.display = 'none';
-      if (wb2) wb2.style.display = 'none';
-      if (h1El) { h1El.style.transition = ''; h1El.style.opacity = ''; }
-      if (hsEl) { hsEl.style.transition = ''; hsEl.style.opacity = ''; }
-      var pk = box.children;
-      for (var q = 0; q < pk.length; q++) {
-        if (pk[q].classList.contains('gone')) continue;
-        var cs = pk[q].querySelectorAll('.code');
-        for (var j = 0; j < cs.length; j++) cs[j].style.opacity = '';
-        pk[q].style.opacity = '';
-        (function (el) {
-          el.classList.add('in');
-          el.addEventListener('animationend', function hh() { el.classList.remove('in'); el.removeEventListener('animationend', hh); });
-        })(pk[q]);
-      }
-      replaying = false;
-    }, hasWipe ? 2500 : 60);
-  }
   // ===== 开场动画 =====
   (function () {
     var intro = document.getElementById('intro');
