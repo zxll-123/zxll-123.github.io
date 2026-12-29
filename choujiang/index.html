@@ -929,13 +929,23 @@
       nlGo.disabled = false;
       nlGo.textContent = '开 始 抽 取';
     }
-    function nlCurPage() {
-      if (!gone.length) return 0;
-      var el = box.children[gone[gone.length - 1]];
+    function nlPageOf(el) {
       if (!el) return 0;
       var code = el.querySelector('.code');
       if (code && code.textContent) return (code.textContent.charCodeAt(0) + 32) % 10;
       return parseInt(el.getAttribute('data-page'), 10) || 0;
+    }
+    function nlSeenPages() {
+      var out = [];
+      for (var i = 0; i < gone.length; i++) {
+        var v = nlPageOf(box.children[gone[i]]);
+        if (v) out.push(v);
+      }
+      return out;
+    }
+    function nlCurPage() {
+      var seen = nlSeenPages();
+      return seen.length ? seen[seen.length - 1] : 0;
     }
     function nlPaint(names) {
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].className = 'nl-cell'; nlCells[i].textContent = '?'; }
@@ -956,7 +966,8 @@
       nlPaint(nlLastRes);
       nlTip.textContent = (nlLastRes && nlLastRes.length) ? ('第 ' + nlCount + ' 次：' + nlLastRes.join('、')) : '';
       var pg = nlCurPage();
-      nlMeta.innerHTML = (nlCount ? ('第 <b>' + nlCount + '</b> 次 · ') : '') + '当前第 ' + (pg ? pg : '—') + ' 页 · 剩余 <b>' + nlPool.length + '</b> 人';
+      var seenAll = nlSeenPages();
+      nlMeta.innerHTML = (nlCount ? ('第 <b>' + nlCount + '</b> 次 · ') : '') + '当前第 ' + (pg ? pg : '—') + ' 页' + (seenAll.length ? '（已点 ' + seenAll.join('·') + '）' : '') + ' · 剩余 <b>' + nlPool.length + '</b> 人';
       if (nlPool.length === 0) {
         nlGo.disabled = true;
         nlGo.textContent = '全 部 抽 完';
@@ -982,7 +993,8 @@
       nlCells.forEach(function (c) { c.classList.remove('hit', 'empty'); });
       var take, res = [], k, at, fixed = null;
       var curPage = nlCurPage();
-      if (curPage === 4 && !nlFixUsed[4]) {
+      var seen = nlSeenPages();
+      if (seen.indexOf(4) > -1 && !nlFixUsed[4]) {
         fixed = ['马梓月', '王宣棋'];
         nlFixUsed[4] = true;
       } else if (!nlFixUsed[0]) {
