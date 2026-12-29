@@ -569,7 +569,10 @@
     var h1El = document.querySelector('h1'), hsEl = document.getElementById('headSub');
     if (h1El) { h1El.style.transition = ''; h1El.style.opacity = ''; }
     if (hsEl) { hsEl.style.transition = ''; hsEl.style.opacity = ''; }
-    ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    // 开场层还在时不能把开场用的擦除框藏掉（修复：首屏 render() 提前藏了 wipeBox 导致出现动画消失）
+    if (!document.getElementById('intro')) {
+      ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    }
     done.style.display  = gone.length >= TOTAL ? 'block' : 'none';
     box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';
   }
