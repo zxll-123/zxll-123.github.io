@@ -197,6 +197,95 @@
           display:flex; align-items:center; justify-content:center;
           font-size:clamp(15px,1.3vw,20px); letter-spacing:2px; line-height:1.9;
           color:#ffe9b0; text-shadow:0 2px 10px rgba(0,0,0,.85); }
+  /* ===== 名字抽奖：红包页下方入口按钮 ===== */
+  #nameBtn{
+    display:none; margin-top:clamp(18px,3vh,30px);
+    padding:13px 36px; border:0; border-radius:999px; cursor:pointer;
+    font-family:inherit; font-size:clamp(16px,2vw,20px); font-weight:800; letter-spacing:4px;
+    color:#7a1308;
+    background:linear-gradient(180deg,#ffe9a8,#ffc851 55%,#e8a12c);
+    box-shadow:0 8px 24px rgba(0,0,0,.42),0 0 24px rgba(255,190,80,.3),
+               inset 0 1px 0 rgba(255,255,255,.75);
+  }
+  #nameBtn:active{transform:scale(.96)}
+  /* 新按钮出现动画：红包浮现完后，从下方弹起放大 */
+  @keyframes nameBtnIn{ 0%{opacity:0;transform:translateY(26px) scale(.72)} 60%{opacity:1} 100%{opacity:1;transform:none} }
+  #nameBtn.show{ display:inline-block; animation:nameBtnIn .6s cubic-bezier(.22,1,.36,1) both; }
+  /* ===== 名字抽奖：全屏浮层 ===== */
+  .namelot{
+    position:fixed; inset:0; z-index:80;
+    display:none; align-items:center; justify-content:center;
+    padding:22px; overflow:auto;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255,86,56,.38), rgba(120,0,10,0) 62%),
+      radial-gradient(circle at 14% 10%, rgba(255,196,96,.20), transparent 46%),
+      radial-gradient(circle at 86% 90%, rgba(255,126,64,.20), transparent 46%),
+      linear-gradient(180deg,#8f0009 0%,#6a0007 46%,#3c0004 100%);
+  }
+  .namelot::before{
+    content:""; position:fixed; inset:0; z-index:0;
+    background-image:url('抽奖背景.jpg');
+    background-position:center; background-size:cover; background-repeat:no-repeat;
+    opacity:.5;
+  }
+  .nl-wrap{ position:relative; z-index:2; width:100%; max-width:640px; text-align:center; }
+  .nl-title{
+    font-size:clamp(28px,5.6vw,54px); letter-spacing:.2em; text-indent:.2em;
+    font-weight:900; color:#ffe9a8;
+    background:linear-gradient(180deg,#fff6d6 0%,#ffd471 45%,#e0a233 100%);
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 3px 10px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,180,70,.35));
+  }
+  .nl-sub{ margin-top:8px; font-size:clamp(12px,1.7vw,15px); letter-spacing:.16em; color:rgba(255,232,190,.72); }
+  .nl-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(10px,1.8vw,18px); width:100%;
+            margin:clamp(24px,4.6vh,44px) auto clamp(20px,3.6vh,36px); }
+  .nl-cell{
+    aspect-ratio:1.02; display:flex; align-items:center; justify-content:center;
+    border-radius:clamp(12px,2vw,20px);
+    background:linear-gradient(160deg,rgba(255,92,66,.26),rgba(76,0,6,.82));
+    border:2px solid rgba(255,214,120,.72);
+    box-shadow:0 8px 26px rgba(0,0,0,.48),0 0 22px rgba(255,170,60,.14),
+               inset 0 0 22px rgba(255,190,110,.13),inset 0 1px 0 rgba(255,240,200,.32);
+    color:#ffe9a8; font-weight:800;
+    font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+    font-size:clamp(34px,9.4vw,68px); line-height:1; letter-spacing:0; white-space:nowrap;
+    text-shadow:0 2px 10px rgba(0,0,0,.6),0 0 20px rgba(255,190,90,.4);
+    transition:box-shadow .35s ease;
+  }
+  .nl-cell.rolling{ color:rgba(255,235,190,.5); }
+  .nl-cell.hit{ animation:nlpop .5s cubic-bezier(.2,1.4,.4,1) both;
+                box-shadow:0 8px 26px rgba(0,0,0,.48),0 0 40px rgba(255,196,80,.55),
+                           inset 0 0 28px rgba(255,210,140,.3); }
+  .nl-cell.empty{ opacity:.16; background:linear-gradient(160deg,rgba(255,92,66,.12),rgba(76,0,6,.5)); }
+  @keyframes nlpop{ 0%{transform:scale(.84)} 55%{transform:scale(1.07)} 100%{transform:scale(1)} }
+  .nl-go{
+    min-width:200px; padding:14px 38px; border:0; border-radius:999px; cursor:pointer;
+    font-size:clamp(16px,2vw,20px); font-weight:800; letter-spacing:.14em;
+    font-family:inherit; color:#5a1500;
+    background:linear-gradient(180deg,#ffe9a8,#ffc851 55%,#e8a12c);
+    box-shadow:0 8px 24px rgba(0,0,0,.42),0 0 24px rgba(255,190,80,.3),
+               inset 0 1px 0 rgba(255,255,255,.75);
+    transition:transform .15s ease,box-shadow .2s ease;
+  }
+  .nl-go:hover{ box-shadow:0 10px 28px rgba(0,0,0,.45),0 0 34px rgba(255,200,90,.45),inset 0 1px 0 rgba(255,255,255,.85); }
+  .nl-go:active{ transform:translateY(1px) scale(.99); }
+  .nl-go:disabled{ cursor:default; filter:saturate(.75) brightness(.94); }
+  .nl-tip{ margin-top:14px; min-height:1.4em; font-size:clamp(12px,1.6vw,14px); letter-spacing:.1em; color:rgba(255,226,178,.62); }
+  .nl-meta{ margin-top:16px; font-size:clamp(12px,1.5vw,14px); letter-spacing:.14em; color:rgba(255,226,178,.72); }
+  .nl-meta b{ color:#ffe9a8; font-weight:800; font-size:1.12em; }
+  .nl-reset{ margin-top:12px; background:none; border:0; cursor:pointer; font-family:inherit;
+             font-size:clamp(11px,1.4vw,13px); letter-spacing:.1em; color:rgba(255,214,150,.58); }
+  .nl-reset:hover{ color:#ffd98a; }
+  .nl-close{
+    position:fixed; left:clamp(14px,3vw,28px); top:clamp(14px,3vh,28px); z-index:5;
+    border:0; border-radius:999px; padding:9px 18px; cursor:pointer;
+    font-family:inherit; font-size:14px; letter-spacing:2px; color:#7a1308;
+    background:linear-gradient(#ffe9a8,#f5c35a); box-shadow:0 5px 16px rgba(0,0,0,.45);
+  }
+  @media (max-width:420px){
+    .nl-cell{ aspect-ratio:1.1; font-size:clamp(30px,11vw,56px); }
+  }
+
   /* ===== 开场动画 ===== */
   #intro { position:fixed; inset:0; z-index:50; }
   #intro.bye { opacity:0; transition:opacity .65s ease; pointer-events:none; }
@@ -301,6 +390,7 @@
     <p class="sub" id="headSub">祝大家元旦快乐</p>
     <div id="packets"></div>
     <p id="done">十个红包已经全部开完，祝大家新年快乐！</p>
+    <button id="nameBtn" type="button">名 字 抽 奖</button>
   </div>
   <!-- 奖励页：一张整屏图片，部分页面多一块视频 -->
   <div class="reward">
@@ -389,6 +479,29 @@
       </div>
     </div>
     <button class="back" id="back">返回抽奖</button>
+  </div>
+  <!-- 名字抽奖：红包页下方按钮点开后进入的全屏浮层 -->
+  <div class="namelot" id="namelot">
+    <button class="nl-close" id="nlClose" type="button">← 返回抽奖</button>
+    <div class="nl-wrap">
+      <h1 class="nl-title">名字抽奖</h1>
+      <p class="nl-sub">一格一个字 · 横着一排是一个名字 · 共 <b>46</b> 人</p>
+      <div class="nl-grid" id="nlGrid">
+        <div class="nl-cell" id="nl0">?</div>
+        <div class="nl-cell" id="nl1">?</div>
+        <div class="nl-cell" id="nl2">?</div>
+        <div class="nl-cell" id="nl3">?</div>
+        <div class="nl-cell" id="nl4">?</div>
+        <div class="nl-cell" id="nl5">?</div>
+        <div class="nl-cell" id="nl6">?</div>
+        <div class="nl-cell" id="nl7">?</div>
+        <div class="nl-cell" id="nl8">?</div>
+      </div>
+      <button class="nl-go" id="nlGo" type="button">开 始 抽 取</button>
+      <p class="nl-tip" id="nlTip"></p>
+      <p class="nl-meta" id="nlMeta">剩余 <b>46</b> 人</p>
+      <button class="nl-reset" id="nlReset" type="button">↺ 重新开始</button>
+    </div>
   </div>
 <script>
   var TOTAL = 10;
@@ -646,6 +759,7 @@
     // 开场层还在时不能把开场用的擦除框藏掉（修复：首屏 render() 提前藏了 wipeBox 导致出现动画消失）
     if (!document.getElementById('intro')) {
       ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
+      showNameBtn();
     }
     done.style.display  = gone.length >= TOTAL ? 'block' : 'none';
     box.style.display   = gone.length >= TOTAL ? 'none' : 'grid';
@@ -680,7 +794,7 @@
   (function () {
     var intro = document.getElementById('intro');
     // 带 #页码 直接打开（如分享链接）时跳过开场
-    if (location.hash) { salvageWipe(); intro.parentNode.removeChild(intro); return; }
+    if (location.hash) { salvageWipe(); intro.parentNode.removeChild(intro); showNameBtn(); return; }
     document.body.classList.add('intro-on');
     document.getElementById('openBtn').addEventListener('click', function () {
       if (document.body.classList.contains('intro-out')) return;
@@ -738,6 +852,7 @@
             el.removeEventListener('animationend', h);
           });
         })(pk[q]);
+        setTimeout(function () { showNameBtn(); }, 1250);   // 红包浮现完后，底部「名字抽奖」按钮弹出
         setTimeout(function () {
           salvageWipe();
           if (intro.parentNode) intro.parentNode.removeChild(intro);
@@ -747,6 +862,121 @@
     }, { once: true });
   })();
   render();
+  // ===== 名字抽奖（红包页入口按钮 + 全屏浮层） =====
+  function showNameBtn() {
+    var nb = document.getElementById('nameBtn');
+    if (nb && !nb.classList.contains('show')) nb.classList.add('show');
+  }
+  (function () {
+    var NL_NAMES = [
+      '杨梓翰','贡晨然','张怀熙','张梓彤','任冠蝶','史永谦','袁一丁','董凌雨','武皓煊',
+      '赵培尧','贾铭睿','王宣棋','聂睿阳','马承泽','刘沛霖','康皓宁','李晨赫','张云婵',
+      '王珂霓','温子墨','曹艺馨','马梓月','吕明择','张涵烨','黄诗航','刘远森','梁家靓',
+      '魏铉承','刘柏阳','孟意珊','李柯汉','张程隽','杨景涵','王晨阳','范一腾','穆云昊',
+      '陈沐莟','时明远','楚依镈','严如玉','方新宇','刘紫萱','李暄妍','贾泽林','押书正',
+      '李泽牧'
+    ];
+    var NL_CHARS = (function () {
+      var seen = {}, out = [];
+      for (var i = 0; i < NL_NAMES.length; i++) {
+        for (var j = 0; j < NL_NAMES[i].length; j++) {
+          var ch = NL_NAMES[i].charAt(j);
+          if (!seen[ch]) { seen[ch] = 1; out.push(ch); }
+        }
+      }
+      return out;
+    })();
+    var nlCells = [];
+    for (var i = 0; i < 9; i++) nlCells.push(document.getElementById('nl' + i));
+    var nlGo   = document.getElementById('nlGo');
+    var nlTip  = document.getElementById('nlTip');
+    var nlMeta = document.getElementById('nlMeta');
+    var nlReset= document.getElementById('nlReset');
+    var nlClose= document.getElementById('nlClose');
+    var nlRoot = document.getElementById('namelot');
+    var nlPool, nlRolling, nlCount, nlTimers = [];
+    function nlClearTimers() {
+      for (var i = 0; i < nlTimers.length; i++) clearTimeout(nlTimers[i]);
+      nlTimers = [];
+    }
+    function nlInit() {
+      nlClearTimers();
+      nlPool = NL_NAMES.slice();
+      nlRolling = false;
+      nlCount = 0;
+      for (var i = 0; i < nlCells.length; i++) { nlCells[i].textContent = '?'; nlCells[i].className = 'nl-cell'; }
+      nlTip.textContent = '';
+      nlMeta.innerHTML = '剩余 <b>' + NL_NAMES.length + '</b> 人';
+      nlGo.disabled = false;
+      nlGo.textContent = '开 始 抽 取';
+    }
+    function nlShuffle(a) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+    function nlRandChar() { return NL_CHARS[Math.floor(Math.random() * NL_CHARS.length)]; }
+    function nlDraw() {
+      if (nlRolling || nlPool.length === 0) return;
+      nlRolling = true;
+      nlGo.disabled = true;
+      nlGo.textContent = '抽 取 中…';
+      nlTip.textContent = '';
+      nlCells.forEach(function (c) { c.classList.remove('hit', 'empty'); });
+      var take = Math.min(3, nlPool.length);
+      var res = nlShuffle(nlPool.slice()).slice(0, take);
+      for (var r = 0; r < res.length; r++) nlPool.splice(nlPool.indexOf(res[r]), 1);
+      nlCount++;
+      nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 剩余 <b>' + nlPool.length + '</b> 人';
+      var order = 0;
+      for (var row = 0; row < 3; row++) {
+        var name = res[row];
+        for (var col = 0; col < 3; col++) {
+          var cell = nlCells[row * 3 + col];
+          if (!name) { cell.textContent = ''; cell.classList.add('empty'); continue; }
+          var want = name.charAt(col);
+          var delay = 620 + order * 110;
+          order++;
+          cell.classList.add('rolling');
+          cell.textContent = nlRandChar();
+          var spin = setInterval(function (el) { el.textContent = nlRandChar(); }, 55, cell);
+          nlTimers.push(spin);
+          var t = setTimeout(function (el, sp, ch, isLast) {
+            clearInterval(sp);
+            el.classList.remove('rolling');
+            el.textContent = ch;
+            el.classList.add('hit');
+            if (isLast) {
+              nlRolling = false;
+              nlTip.textContent = '第 ' + nlCount + ' 次：' + res.join('、');
+              if (nlPool.length === 0) {
+                nlGo.disabled = true;
+                nlGo.textContent = '全 部 抽 完';
+                nlMeta.innerHTML = NL_NAMES.length + ' 人已全部抽出';
+              } else {
+                nlGo.disabled = false;
+                nlGo.textContent = '再 抽 一 次';
+              }
+            }
+          }, delay, cell, spin, want, (row === take - 1 && col === 2));
+          nlTimers.push(t);
+        }
+      }
+    }
+    document.getElementById('nameBtn').addEventListener('click', function () {
+      nlRoot.style.display = 'flex';   // 进入名字抽奖页面，每次打开从头开始
+      nlInit();
+    });
+    nlClose.addEventListener('click', function () {
+      nlClearTimers();
+      nlRoot.style.display = 'none';   // 返回红包页
+    });
+    nlGo.addEventListener('click', nlDraw);
+    nlReset.addEventListener('click', nlInit);
+    nlInit();
+  })();
 </script>
 <script src="/hit.js" async></script>
 </body>
