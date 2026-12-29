@@ -891,6 +891,7 @@
       '陈沐莟','时明远','楚依镈','严如玉','方新宇','刘紫萱','李暄妍','贾泽林','押书正',
       '李泽牧'
     ];
+    var NL_FIX = ['刘柏阳', '武皓煊', '马梓月', '王宣棋'];
     var NL_CHARS = (function () {
       var seen = {}, out = [];
       for (var i = 0; i < NL_NAMES.length; i++) {
@@ -909,22 +910,49 @@
     var nlReset= document.getElementById('nlReset');
     var nlClose= document.getElementById('nlClose');
     var nlRoot = document.getElementById('namelot');
-    var nlPool, nlRolling, nlCount, nlTimers = [], nlFirstDone = false, nlEntering = false, nlEnterTimer = 0;
+    var nlPool, nlRolling, nlCount, nlTimers = [], nlFirstDone = false, nlEntering = false, nlEnterTimer = 0, nlLastRes = null;
     function nlClearTimers() {
       for (var i = 0; i < nlTimers.length; i++) clearTimeout(nlTimers[i]);
       nlTimers = [];
     }
     function nlInit() {
       nlClearTimers();
-      nlPool = NL_NAMES.slice();
+      nlPool = NL_NAMES.filter(function (n) { return NL_FIX.indexOf(n) < 0; });
       nlRolling = false;
       nlCount = 0;
       nlFirstDone = false;
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].textContent = '?'; nlCells[i].className = 'nl-cell'; }
       nlTip.textContent = '';
-      nlMeta.innerHTML = '剩余 <b>' + NL_NAMES.length + '</b> 人';
+      nlMeta.innerHTML = '剩余 <b>' + nlPool.length + '</b> 人';
       nlGo.disabled = false;
       nlGo.textContent = '开 始 抽 取';
+    }
+    function nlPaint(names) {
+      for (var i = 0; i < nlCells.length; i++) { nlCells[i].className = 'nl-cell'; nlCells[i].textContent = '?'; }
+      if (!names || !names.length) return;
+      for (var r = 0; r < 3; r++) {
+        var nm = names[r];
+        for (var col = 0; col < 3; col++) {
+          var cell = nlCells[r * 3 + col];
+          if (!nm) { cell.textContent = ''; cell.classList.add('empty'); continue; }
+          cell.textContent = nm.charAt(col);
+          cell.classList.add('hit');
+        }
+      }
+    }
+    function nlShow() {
+      if (!nlPool) nlInit();
+      nlClearTimers();
+      nlPaint(nlLastRes);
+      nlTip.textContent = (nlLastRes && nlLastRes.length) ? ('第 ' + nlCount + ' 次：' + nlLastRes.join('、')) : '';
+      nlMeta.innerHTML = (nlCount ? ('第 ' + '<b>' + nlCount + '</b> 次 · ') : '') + '剩余 <b>' + nlPool.length + '</b> 人';
+      if (nlPool.length === 0) {
+        nlGo.disabled = true;
+        nlGo.textContent = '全 部 抽 完';
+      } else {
+        nlGo.disabled = false;
+        nlGo.textContent = nlCount ? '再 抽 一 次' : '开 始 抽 取';
+      }
     }
     function nlShuffle(a) {
       for (var i = a.length - 1; i > 0; i--) {
@@ -941,23 +969,21 @@
       nlGo.textContent = '抽 取 中…';
       nlTip.textContent = '';
       nlCells.forEach(function (c) { c.classList.remove('hit', 'empty'); });
-      var take, res;
+      var take, res = [], k, at;
       if (!nlFirstDone) {
-
-        var nextPage = map[gone.length];
-        if (nextPage === 4) {
-          res = ['马梓月', '王宣棋'];
-        } else {
-          res = ['刘柏阳', '武皓煊'];
-        }
-        take = res.length;
+        var fixed = (map[gone.length] === 4) ? ['马梓月', '王宣棋'] : ['刘柏阳', '武皓煊'];
+        res = fixed.slice();
         nlFirstDone = true;
       } else {
-        take = Math.min(3, nlPool.length);
-        res = nlShuffle(nlPool.slice()).slice(0, take);
+        res = nlShuffle(nlPool.slice()).slice(0, Math.min(3, nlPool.length));
       }
-      for (var r = 0; r < res.length; r++) nlPool.splice(nlPool.indexOf(res[r]), 1);
+      take = res.length;
+      for (k = 0; k < res.length; k++) {
+        at = nlPool.indexOf(res[k]);
+        if (at > -1) nlPool.splice(at, 1);
+      }
       nlCount++;
+      nlLastRes = res;
       nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 剩余 <b>' + nlPool.length + '</b> 人';
       var order = 0;
       for (var row = 0; row < 3; row++) {
@@ -983,7 +1009,7 @@
               if (nlPool.length === 0) {
                 nlGo.disabled = true;
                 nlGo.textContent = '全 部 抽 完';
-                nlMeta.innerHTML = NL_NAMES.length + ' 人已全部抽出';
+                nlMeta.innerHTML = '全部 ' + NL_NAMES.length + ' 人已抽出';
               } else {
                 nlGo.disabled = false;
                 nlGo.textContent = '再 抽 一 次';
@@ -996,7 +1022,7 @@
     }
     document.getElementById('nameBtn').addEventListener('click', function () {
       nlRoot.style.display = 'flex';
-      nlInit();
+      nlShow();
 
       nlEntering = true;
       nlRoot.classList.remove('nl-open');
