@@ -944,7 +944,12 @@
       var take, res;
       if (!nlFirstDone) {
 
-        res = ['刘柏阳', '武皓煊'];
+        var nextPage = map[gone.length];
+        if (nextPage === 4) {
+          res = ['马梓月', '王宣棋'];
+        } else {
+          res = ['刘柏阳', '武皓煊'];
+        }
         take = res.length;
         nlFirstDone = true;
       } else {
