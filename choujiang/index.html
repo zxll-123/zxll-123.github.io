@@ -592,6 +592,7 @@
       playExit(i, String(map[t - 1]));
     };
     b.style.animationDelay = (i * 0.115) + 's';
+    b.setAttribute('data-page', String(map[i]));
     box.appendChild(b);
   }
   for (var p = 1; p <= 10; p++) { new Image().src = (HQ ? "hd/reward" : "reward") + p + ".jpg"; }
@@ -910,7 +911,7 @@
     var nlReset= document.getElementById('nlReset');
     var nlClose= document.getElementById('nlClose');
     var nlRoot = document.getElementById('namelot');
-    var nlPool, nlRolling, nlCount, nlTimers = [], nlFirstDone = false, nlEntering = false, nlEnterTimer = 0, nlLastRes = null;
+    var nlPool, nlRolling, nlCount, nlTimers = [], nlFixUsed = {}, nlEntering = false, nlEnterTimer = 0, nlLastRes = null;
     function nlClearTimers() {
       for (var i = 0; i < nlTimers.length; i++) clearTimeout(nlTimers[i]);
       nlTimers = [];
@@ -920,12 +921,21 @@
       nlPool = NL_NAMES.filter(function (n) { return NL_FIX.indexOf(n) < 0; });
       nlRolling = false;
       nlCount = 0;
-      nlFirstDone = false;
+      nlFixUsed = {};
+      nlLastRes = null;
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].textContent = '?'; nlCells[i].className = 'nl-cell'; }
       nlTip.textContent = '';
       nlMeta.innerHTML = '剩余 <b>' + nlPool.length + '</b> 人';
       nlGo.disabled = false;
       nlGo.textContent = '开 始 抽 取';
+    }
+    function nlCurPage() {
+      if (!gone.length) return 0;
+      var el = box.children[gone[gone.length - 1]];
+      if (!el) return 0;
+      var code = el.querySelector('.code');
+      if (code && code.textContent) return (code.textContent.charCodeAt(0) + 32) % 10;
+      return parseInt(el.getAttribute('data-page'), 10) || 0;
     }
     function nlPaint(names) {
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].className = 'nl-cell'; nlCells[i].textContent = '?'; }
@@ -945,7 +955,8 @@
       nlClearTimers();
       nlPaint(nlLastRes);
       nlTip.textContent = (nlLastRes && nlLastRes.length) ? ('第 ' + nlCount + ' 次：' + nlLastRes.join('、')) : '';
-      nlMeta.innerHTML = (nlCount ? ('第 ' + '<b>' + nlCount + '</b> 次 · ') : '') + '剩余 <b>' + nlPool.length + '</b> 人';
+      var pg = nlCurPage();
+      nlMeta.innerHTML = (nlCount ? ('第 <b>' + nlCount + '</b> 次 · ') : '') + '当前第 ' + (pg ? pg : '—') + ' 页 · 剩余 <b>' + nlPool.length + '</b> 人';
       if (nlPool.length === 0) {
         nlGo.disabled = true;
         nlGo.textContent = '全 部 抽 完';
@@ -969,11 +980,17 @@
       nlGo.textContent = '抽 取 中…';
       nlTip.textContent = '';
       nlCells.forEach(function (c) { c.classList.remove('hit', 'empty'); });
-      var take, res = [], k, at;
-      if (!nlFirstDone) {
-        var fixed = (map[gone.length] === 4) ? ['马梓月', '王宣棋'] : ['刘柏阳', '武皓煊'];
+      var take, res = [], k, at, fixed = null;
+      var curPage = nlCurPage();
+      if (curPage === 4 && !nlFixUsed[4]) {
+        fixed = ['马梓月', '王宣棋'];
+        nlFixUsed[4] = true;
+      } else if (!nlFixUsed[0]) {
+        fixed = ['刘柏阳', '武皓煊'];
+        nlFixUsed[0] = true;
+      }
+      if (fixed) {
         res = fixed.slice();
-        nlFirstDone = true;
       } else {
         res = nlShuffle(nlPool.slice()).slice(0, Math.min(3, nlPool.length));
       }
@@ -984,7 +1001,7 @@
       }
       nlCount++;
       nlLastRes = res;
-      nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 剩余 <b>' + nlPool.length + '</b> 人';
+      nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 当前第 ' + (curPage ? curPage : '—') + ' 页 · 剩余 <b>' + nlPool.length + '</b> 人';
       var order = 0;
       for (var row = 0; row < 3; row++) {
         var name = res[row];
