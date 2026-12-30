@@ -685,13 +685,16 @@
   });
 
   var map = (function () {
-    var mid = [2,3,4,5,6,7,8,9];
+    /* 第 1 次点击 → 奖励页1；第 9 次点击 → 奖励页4；第 10 次点击 → 奖励页10；
+       其余 2~8 次在 2,3,5,6,7,8,9 之间随机分配 */
+    var mid = [2,3,5,6,7,8,9];
     for (var i = mid.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
       var t = mid[i]; mid[i] = mid[j]; mid[j] = t;
     }
     var m = [1];
     for (var k = 0; k < mid.length; k++) { m.push(mid[k]); }
+    m.push(4);
     m.push(10);
     return m;
   })();
@@ -719,8 +722,7 @@
     b.className = 'packet';
 
 
-    var tag = (i === 0 || i === TOTAL - 1) ? '' : '<span class="code">' + asc(map[i]) + '</span>';
-    b.innerHTML = '<img src="' + IMG + '" alt="红包" decoding="async">' + tag;
+    b.innerHTML = '<img src="' + IMG + '" alt="红包" decoding="async">';
     b.onclick = function () {
       if (exiting) return;
       if (gone.indexOf(i) > -1) return;
@@ -1975,7 +1977,7 @@
     function nlDraw() {
       var seenPre = nlSeenPages();
       var curPagePre = seenPre.length ? seenPre[seenPre.length - 1] : 0;
-      var hasFixedPre = (curPagePre === 4 && !nlFixUsed[4]) || !nlFixUsed[0];
+      var hasFixedPre = (!nlFixUsed[4] && (curPagePre === 4 || seenPre.length >= 8)) || !nlFixUsed[0];
       if (nlRolling || nlEntering) return;
       if (nlPool.length === 0 && !hasFixedPre) return;
       nlRolling = true;
@@ -1998,7 +2000,7 @@
       var curPage = nlCurPage();
       var seen = nlSeenPages();
       var res = [], k, at;
-      if (curPage === 4 && !nlFixUsed[4]) {
+      if (!nlFixUsed[4] && (curPage === 4 || seen.length >= 8)) {
         /* 到过奖励页4：固定出这 4 人（2 人一组 + 下方三人块） */
         res = ['马梓月', '王宣棋', '刘伯阳', '秘刘笑安'];
         nlFixUsed[4] = true;
@@ -2097,7 +2099,7 @@
           nlRolling = false;
           if (nlGrid) nlGrid.classList.remove('nl-wreck');
           nlTip.textContent = '第 ' + nlCount + ' 次：' + res.join('、');
-          var moreFixed = !nlFixUsed[0] || (curPage === 4 && !nlFixUsed[4]);
+          var moreFixed = !nlFixUsed[0] || (!nlFixUsed[4] && (curPage === 4 || seen.length >= 8));
           if (nlPool.length === 0 && !moreFixed) {
             nlGo.disabled = true;
             nlGo.textContent = '全 部 抽 完';
