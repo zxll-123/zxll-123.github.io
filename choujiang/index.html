@@ -886,7 +886,7 @@
 
 
 
-  /* 新转场：灰、蓝长方体从下方升起盖住整屏，再整体升出画面 */
+  /* 新转场：红金长方体从下方升起盖住整屏，盖满后再整体升出，露出奖励页 */
   function barsExit(target) {
     var W = window.innerWidth, H = window.innerHeight;
     var n = Math.max(6, Math.min(9, Math.round(W / 260)));
@@ -898,14 +898,14 @@
       b.className = 'barCol';
       b.style.left = (W * i / n).toFixed(1) + 'px';
       b.style.width = (W / n + 1).toFixed(1) + 'px';
-      b.style.background = (i % 2 === 0) ? '#c6ccd6' : '#2f6bff';
+      b.style.background = (i % 2 === 0)
+        ? 'linear-gradient(180deg,#c9161f 0%,#a20d14 100%)'
+        : 'linear-gradient(180deg,#f0c96a 0%,#d6a53c 100%)';
       b.style.transform = 'translateY(100%)';
       wrap.appendChild(b);
       bars.push(b);
     }
     document.body.appendChild(wrap);
-
-    location.hash = target;
 
     var stagger = 50, riseDur = 440, pause = 110, outDur = 480;
     setTimeout(function () {
@@ -921,6 +921,7 @@
 
     var coverEnd = 30 + (n - 1) * stagger + riseDur;
     setTimeout(function () {
+      location.hash = target;          // 整屏被盖住后才切到奖励页
       setTimeout(function () {
         for (var k = 0; k < n; k++) {
           (function (k) {
