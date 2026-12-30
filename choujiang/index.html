@@ -242,10 +242,12 @@
             margin:0 auto clamp(20px,3.6vh,36px); }
   .nl-row4 .nl-cell{ flex:1 1 0; max-width:200px; aspect-ratio:1.02; }
   .nl-bulbs{ position:fixed; inset:0; pointer-events:none; z-index:5; }
-  .nl-bulbs .bulb{ position:absolute; width:13px; height:13px; border-radius:50%;
-      background:currentColor; transform:translate(-50%,-50%) scale(0); opacity:0;
+  .nl-bulbs .bulb{ position:absolute; width:17px; height:8px; border-radius:4px;
+      background:currentColor; opacity:0;
+      transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(0);
       transition:transform .3s cubic-bezier(.34,1.56,.64,1), opacity .28s ease; }
-  .nl-bulbs .bulb.on{ transform:translate(-50%,-50%) scale(1); opacity:1;
+  .nl-bulbs .bulb.on{ opacity:1;
+      transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1);
       animation:bulbPulse 1.05s ease-in-out infinite; }
   @keyframes bulbPulse{
       0%,100%{ box-shadow:0 0 6px 2px currentColor, 0 0 15px 4px currentColor; filter:brightness(.95); }
@@ -260,6 +262,10 @@
       color:#fff; text-shadow:2px 0 rgba(255,70,70,.95),-2px 0 rgba(70,170,255,.95);
       border-color:rgba(255,255,255,.85) !important;
       box-shadow:inset 0 0 24px rgba(255,255,255,.45), 0 0 26px rgba(255,140,60,.55) !important; }
+  .nl-cell.broken{ color:#fff !important;
+      text-shadow:2px 0 rgba(255,70,70,.95),-2px 0 rgba(70,170,255,.95);
+      border-color:rgba(255,255,255,.8) !important;
+      box-shadow:inset 0 0 22px rgba(255,255,255,.35), 0 0 22px rgba(255,140,60,.45) !important; }
   .nl-grid.nl-wreck{ animation:nlWreck .34s steps(2) infinite; }
   @keyframes nlWreck{ 0%{ filter:hue-rotate(0deg) } 50%{ filter:hue-rotate(30deg) } 100%{ filter:hue-rotate(0deg) } }
   .nl-cell{
@@ -1104,44 +1110,73 @@
       }
       return a;
     }
-    var NL_SYMS = ['✕','✚','◈','※','＃','＠','＊','％','＆','△','□','◇','▲','▼','●','○','◆','◎','§','¤','∮','‰','✱','✳','✖','✦','✧','☓','⚡','⚑','⚙','⌘','⁂','⁕','⍰','⌁'];
+    var NL_SYMS = ['×','÷','≠','∞','§','※','★','☆','♦','♣','♠','♥','←','↑','→','↓','⇔','≈','±','％','＃','＠','＆','＊','？','！','⌒','￥','φ','Ω','Δ','Σ','Ψ','∴','∵','〓','〇','◎','◇','◆','■','□'];
     function nlRandSym() { return NL_SYMS[Math.floor(Math.random() * NL_SYMS.length)]; }
     function nlRandChar() { return NL_CHARS[Math.floor(Math.random() * NL_CHARS.length)]; }
 
     var nlBulbs = document.getElementById('nlBulbs');
     var nlGrid  = document.getElementById('nlGrid');
-    function nlBulbBuild() {
-      if (!nlBulbs || nlBulbs.children.length) return;
+    function nlRRPoint(s, x0, y0, w, h, r) {
+      var sx = w - 2 * r, sy = h - 2 * r, arc = Math.PI * r / 2;
+      var total = 2 * sx + 2 * sy + 4 * arc;
+      s = ((s % total) + total) % total;
+      if (s < sx) return [x0 + r + s, y0];
+      s -= sx;
+      if (s < arc) { var a1 = -Math.PI / 2 + s / r; return [x0 + w - r + r * Math.cos(a1), y0 + r + r * Math.sin(a1)]; }
+      s -= arc;
+      if (s < sy) return [x0 + w, y0 + r + s];
+      s -= sy;
+      if (s < arc) { var a2 = s / r; return [x0 + w - r + r * Math.cos(a2), y0 + h - r + r * Math.sin(a2)]; }
+      s -= arc;
+      if (s < sx) return [x0 + w - r - s, y0 + h];
+      s -= sx;
+      if (s < arc) { var a3 = Math.PI / 2 + s / r; return [x0 + r + r * Math.cos(a3), y0 + h - r + r * Math.sin(a3)]; }
+      s -= arc;
+      if (s < sy) return [x0, y0 + h - r - s];
+      s -= sy;
+      var a4 = Math.PI + s / r;
+      return [x0 + r + r * Math.cos(a4), y0 + r + r * Math.sin(a4)];
+    }
+    function nlBulbBuild(n) {
+      if (!nlBulbs) return;
       var cols = ['#ff3b30','#ff8a2b','#ffd23e','#4cd964','#2f9cff','#a06bff','#ff4fae'];
-      for (var i = 0; i < 34; i++) {
+      while (nlBulbs.children.length < n) {
         var b = document.createElement('span');
         b.className = 'bulb';
-        b.style.color = cols[i % cols.length];
-        b.style.animationDelay = (i * 0.07).toFixed(2) + 's';
         nlBulbs.appendChild(b);
+      }
+      while (nlBulbs.children.length > n) nlBulbs.removeChild(nlBulbs.lastChild);
+      for (var i = 0; i < n; i++) {
+        var el = nlBulbs.children[i];
+        el.style.color = cols[i % cols.length];
+        el.style.animationDelay = (i * 0.07).toFixed(2) + 's';
       }
     }
     function nlBulbShow() {
       if (!nlBulbs || !nlGrid) return;
-      nlBulbBuild();
       var g = nlGrid.getBoundingClientRect();
-      var cx = g.left + g.width / 2, cy = g.top + g.height / 2;
-      var rx = g.width / 2 + 30, ry = g.height / 2 + 26;
-      var list = nlBulbs.children, n = list.length;
-      for (var i = 0; i < n; i++) {
-        var a = (i / n) * Math.PI * 2 - Math.PI / 2;
-        var ca = Math.cos(a), sa = Math.sin(a);
-        var px = Math.sign(ca) * Math.pow(Math.abs(ca), 0.62);
-        var py = Math.sign(sa) * Math.pow(Math.abs(sa), 0.62);
-        list[i].style.left = (cx + px * rx).toFixed(1) + 'px';
-        list[i].style.top = (cy + py * ry).toFixed(1) + 'px';
-        list[i].classList.remove('on');
-      }
+      var pad = 15;
+      var x0 = g.left - pad, y0 = g.top - pad;
+      var w = g.width + pad * 2, h = g.height + pad * 2, r = 26;
+      var per = 2 * (w - 2 * r) + 2 * (h - 2 * r) + 2 * Math.PI * r;
+      var n = Math.max(16, Math.round(per / 34));
+      nlBulbBuild(n);
       nlBulbs.style.display = 'block';
+      for (var i = 0; i < n; i++) {
+        var sDist = per * i / n;
+        var p1 = nlRRPoint(sDist, x0, y0, w, h, r);
+        var p2 = nlRRPoint(sDist + 1.2, x0, y0, w, h, r);
+        var ang = Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) * 180 / Math.PI;
+        var b = nlBulbs.children[i];
+        b.style.left = p1[0].toFixed(1) + 'px';
+        b.style.top = p1[1].toFixed(1) + 'px';
+        b.style.setProperty('--rot', ang.toFixed(1) + 'deg');
+        b.classList.remove('on');
+      }
       for (var k = 0; k < n; k++) (function (b, k) {
-        var t = setTimeout(function () { b.classList.add('on'); }, k * 30);
+        var t = setTimeout(function () { b.classList.add('on'); }, k * 28);
         nlTimers.push(t);
-      })(list[k], k);
+      })(nlBulbs.children[k], k);
     }
     function nlBulbHide() {
       if (!nlBulbs) return;
@@ -1244,14 +1279,7 @@
         }
       }
 
-      if (isFinal) {
-        nlBulbShow();
-        if (nlGrid) nlGrid.classList.add('nl-wreck');
-        for (var g9 = 0; g9 < 9; g9++) {
-          nlCells[g9].classList.add('glitch');
-          nlCells[g9].textContent = nlRandSym();
-        }
-      }
+      if (isFinal) { nlWreckFx(slots, res.length); return; }
       for (var si = 0; si < slots.length; si++) {
         if (slots[si].type === 'roll') {
           if (!isFinal) slots[si].cell.classList.add('rolling');
@@ -1286,6 +1314,56 @@
         })(slots[sj]);
       }
     }
+    function nlWreckFx(slots, people) {
+      var cells = [];
+      for (var i = 0; i < slots.length; i++) cells.push(slots[i].cell);
+
+      /* 阶段一：正常滚动，跟平常一模一样 */
+      for (var a = 0; a < cells.length; a++) { cells[a].textContent = nlRandChar(); }
+      var sp1 = setInterval(function () {
+        for (var k = 0; k < cells.length; k++) cells[k].textContent = nlRandChar();
+      }, 55);
+      nlTimers.push(sp1);
+
+      /* 阶段二：抽奖器开始崩，符号乱跳 */
+      var t1 = setTimeout(function () {
+        clearInterval(sp1);
+        if (nlGrid) nlGrid.classList.add('nl-wreck');
+        for (var k = 0; k < cells.length; k++) { cells[k].classList.add('glitch'); cells[k].textContent = nlRandSym(); }
+        var sp2 = setInterval(function () {
+          for (var k2 = 0; k2 < cells.length; k2++) cells[k2].textContent = nlRandSym();
+        }, 34);
+        nlTimers.push(sp2);
+
+        /* 阶段三：定格成一堆符号，同时亮起一圈彩色灯条 */
+        var t2 = setTimeout(function () {
+          clearInterval(sp2);
+          for (var k3 = 0; k3 < cells.length; k3++) (function (el, idx) {
+            var tt = setTimeout(function () {
+              el.classList.remove('glitch');
+              el.classList.add('broken');
+              el.textContent = nlRandSym();
+              if (idx === 0) nlBulbShow();
+            }, idx * 95);
+            nlTimers.push(tt);
+          })(cells[k3], k3);
+
+          var t3 = setTimeout(function () {
+            if (nlGrid) nlGrid.classList.remove('nl-wreck');
+            nlRolling = false;
+            nlTip.textContent = '第 ' + nlCount + ' 次：抽奖器崩坏了 ✦ 符号乱码 ✦';
+            nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 本次 <b>' + people + '</b> 人 · 剩余 <b>' + nlPool.length + '</b> 人';
+            if (nlNum) { nlNum.style.display = 'block'; nlNum.innerHTML = '本次抽 <b>' + people + '</b> 人'; }
+            nlGo.disabled = false;
+            nlGo.textContent = '再 抽 一 次';
+          }, cells.length * 95 + 360);
+          nlTimers.push(t3);
+        }, 820);
+        nlTimers.push(t2);
+      }, 900);
+      nlTimers.push(t1);
+    }
+
     document.getElementById('nameBtn').addEventListener('click', function () {
       nlRoot.style.display = 'flex';
       nlShow();
