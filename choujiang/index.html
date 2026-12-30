@@ -128,6 +128,18 @@
   .lottery.back-in .packet:nth-child(8){animation-delay:.265s}
   .lottery.back-in .packet:nth-child(9){animation-delay:.30s}
   .lottery.back-in .packet:nth-child(10){animation-delay:.335s}
+  #p10Fx { position:fixed; inset:0; z-index:45; pointer-events:none; overflow:hidden; }
+  #p10Fx .vign { position:absolute; inset:0; opacity:0;
+      background:radial-gradient(circle at 50% 52%, rgba(28,4,0,0) 0%, rgba(22,2,0,.5) 40%, rgba(10,1,0,.94) 100%); }
+  #p10Fx .core { position:absolute; left:50%; top:52%; width:30vmin; height:30vmin; margin:-15vmin 0 0 -15vmin;
+      border-radius:50%; opacity:0; transform:scale(.5);
+      background:radial-gradient(circle, rgba(255,255,255,.98) 0%, rgba(255,236,176,.92) 26%, rgba(255,198,86,.5) 54%, rgba(255,170,40,0) 78%); }
+  #p10Fx .beam { position:absolute; left:50%; top:52%; width:2.4vmin; height:92vmin; margin-left:-1.2vmin;
+      transform-origin:50% 0; opacity:0; filter:blur(.6px);
+      background:linear-gradient(180deg, rgba(255,246,214,.98) 0%, rgba(255,206,108,.62) 40%, rgba(255,170,40,0) 100%); }
+  #p10Fx .spark { position:absolute; left:50%; top:52%; width:10px; height:10px; margin:-5px 0 0 -5px;
+      border-radius:50%; opacity:0;
+      background:radial-gradient(circle, #fff 0%, #ffdd96 42%, rgba(255,190,80,0) 74%); }
   #barsWrap { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
   #barsWrap .barCol { position:absolute; top:0; height:100%; will-change:transform; }
   #dotsWrap { position:fixed; inset:0; z-index:44; pointer-events:none; }
@@ -796,9 +808,9 @@
       ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
       var pn = parseInt(String(target).replace(/[^0-9]/g, ''), 10) || 1;
       var fns = [slitExit, circleExit, dotsExit, barsExit,
-                 flipExit, zoomExit, curtainExit, tileExit, wipeExit, rippleExit];
+                 flipExit, zoomExit, curtainExit, tileExit, wipeExit, finalExit];
       var fn = fns[(((pn - 1) % 10) + 10) % 10];
-      if (fn === rippleExit) { fn(target, clicked); } else { fn(target); }
+      if (fn === finalExit) { fn(target, clicked); } else { fn(target); }
     }, 940);
   }
 
@@ -1110,6 +1122,105 @@
   }
 
   /* 第10种：点击处波纹打开 */
+  /* 第10种（终场）：聚光暗场 → 光核爆亮 → 12 道金光散开 → 星火四射 → 奖励页从光心绽放 */
+  function finalExit(target, clicked) {
+    var W = window.innerWidth, H = window.innerHeight;
+    var cx = W / 2, cy = H * 0.52;
+    var reward = document.querySelector('.reward');
+    var fx = document.createElement('div'); fx.id = 'p10Fx';
+    document.body.appendChild(fx);
+
+    var vign = document.createElement('div'); vign.className = 'vign'; fx.appendChild(vign);
+    var core = document.createElement('div'); core.className = 'core'; fx.appendChild(core);
+
+    reward.style.transition = 'none';
+    reward.style.transform = 'scale(.9)';
+    reward.style.opacity = '0';
+    reward.style.filter = 'brightness(.5) saturate(1.2)';
+    void reward.offsetWidth;
+
+    void fx.offsetWidth;
+    vign.style.transition = 'opacity .42s ease';
+    core.style.transition = 'transform .5s cubic-bezier(.2,.9,.24,1), opacity .3s ease';
+    vign.style.opacity = '1';
+    core.style.transform = 'scale(1.35)';
+    core.style.opacity = '1';
+
+    var beams = [];
+    for (var i = 0; i < 12; i++) {
+      (function (i) {
+        var b = document.createElement('div');
+        b.className = 'beam';
+        b.style.transform = 'rotate(' + (i * 30) + 'deg) scaleY(.12)';
+        b.style.opacity = '0';
+        fx.appendChild(b);
+        beams.push(b);
+        setTimeout(function () {
+          b.style.transition = 'transform .5s cubic-bezier(.2,.9,.26,1), opacity .3s ease';
+          b.style.transform = 'rotate(' + (i * 30) + 'deg) scaleY(1)';
+          b.style.opacity = '0.85';
+        }, 60 + i * 22);
+      })(i);
+    }
+
+    var sparks = [];
+    for (var s = 0; s < 26; s++) {
+      var sp = document.createElement('div'); sp.className = 'spark';
+      fx.appendChild(sp); sparks.push(sp);
+    }
+
+    setTimeout(function () {
+      location.hash = target;
+      render();
+      reward.style.transition = 'none';
+      reward.style.transformOrigin = cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px';
+      reward.style.clipPath = 'circle(0px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
+      reward.style.transform = 'scale(.9)';
+      reward.style.opacity = '0';
+      reward.style.filter = 'brightness(.5) saturate(1.2)';
+      void reward.offsetWidth;
+      var R = Math.hypot(Math.max(cx, W - cx), Math.max(cy, H - cy)) * 1.15;
+      reward.style.transition = 'clip-path 1.05s cubic-bezier(.24,.82,.16,1), transform 1.15s cubic-bezier(.2,.86,.2,1), opacity .55s ease .1s, filter .9s ease';
+      reward.style.clipPath = 'circle(' + Math.round(R) + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
+      reward.style.transform = 'scale(1)';
+      reward.style.opacity = '1';
+      reward.style.filter = 'brightness(1) saturate(1)';
+
+      for (var k = 0; k < sparks.length; k++) {
+        (function (sp, k) {
+          var a = (k / 26) * Math.PI * 2 + Math.random() * 0.35;
+          var d = (0.28 + Math.random() * 0.5) * Math.min(W, H);
+          sp.style.transition = 'none';
+          sp.style.transform = 'translate(0,0) scale(.4)';
+          sp.style.opacity = '1';
+          void sp.offsetWidth;
+          sp.style.transition = 'transform .85s cubic-bezier(.16,.8,.2,1), opacity .85s ease-out';
+          sp.style.transform = 'translate(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px) scale(1)';
+          sp.style.opacity = '0';
+        })(sparks[k], k);
+      }
+
+      setTimeout(function () {
+        for (var bi = 0; bi < beams.length; bi++) {
+          beams[bi].style.transition = 'opacity .5s ease';
+          beams[bi].style.opacity = '0';
+        }
+        core.style.transition = 'opacity .55s ease, transform .55s ease';
+        core.style.opacity = '0'; core.style.transform = 'scale(2.2)';
+        vign.style.transition = 'opacity .6s ease';
+        vign.style.opacity = '0';
+      }, 420);
+
+      setTimeout(function () {
+        reward.style.clipPath = ''; reward.style.transform = '';
+        reward.style.opacity = ''; reward.style.filter = '';
+        reward.style.transition = ''; reward.style.transformOrigin = '';
+        if (fx.parentNode) fx.parentNode.removeChild(fx);
+        exiting = false;
+      }, 1620);
+    }, 380);
+  }
+
   function rippleExit(target, clicked) {
     var W = window.innerWidth, H = window.innerHeight;
     var cx = W / 2, cy = H / 2;
