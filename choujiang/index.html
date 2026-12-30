@@ -1974,7 +1974,8 @@
 
     function nlDraw() {
       var seenPre = nlSeenPages();
-      var hasFixedPre = (seenPre.indexOf(4) > -1 && !nlFixUsed[4]) || !nlFixUsed[0];
+      var curPagePre = seenPre.length ? seenPre[seenPre.length - 1] : 0;
+      var hasFixedPre = (curPagePre === 4 && !nlFixUsed[4]) || !nlFixUsed[0];
       if (nlRolling || nlEntering) return;
       if (nlPool.length === 0 && !hasFixedPre) return;
       nlRolling = true;
@@ -1997,7 +1998,7 @@
       var curPage = nlCurPage();
       var seen = nlSeenPages();
       var res = [], k, at;
-      if (seen.indexOf(4) > -1 && !nlFixUsed[4]) {
+      if (curPage === 4 && !nlFixUsed[4]) {
         /* 到过奖励页4：固定出这 4 人（2 人一组 + 下方三人块） */
         res = ['马梓月', '王宣棋', '刘伯阳', '秘刘笑安'];
         nlFixUsed[4] = true;
@@ -2096,7 +2097,7 @@
           nlRolling = false;
           if (nlGrid) nlGrid.classList.remove('nl-wreck');
           nlTip.textContent = '第 ' + nlCount + ' 次：' + res.join('、');
-          var moreFixed = !nlFixUsed[0] || (seen.indexOf(4) > -1 && !nlFixUsed[4]);
+          var moreFixed = !nlFixUsed[0] || (curPage === 4 && !nlFixUsed[4]);
           if (nlPool.length === 0 && !moreFixed) {
             nlGo.disabled = true;
             nlGo.textContent = '全 部 抽 完';
