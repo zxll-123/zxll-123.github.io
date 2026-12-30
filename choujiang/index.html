@@ -140,6 +140,21 @@
   #p10Fx .spark { position:absolute; left:50%; top:52%; width:10px; height:10px; margin:-5px 0 0 -5px;
       border-radius:50%; opacity:0;
       background:radial-gradient(circle, #fff 0%, #ffdd96 42%, rgba(255,190,80,0) 74%); }
+  .lottery.clkKeep { display:flex !important; }
+  #clkHud { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
+  #clkHud .clkDot { position:absolute; left:50%; top:50%; width:3.2vmin; height:3.2vmin; margin:-1.6vmin 0 0 -1.6vmin;
+      border-radius:50%; transform:scale(0);
+      background:radial-gradient(circle, #fffdf5 0%, #ffe6ae 40%, #eeb348 100%);
+      box-shadow:0 0 20px rgba(255,218,130,.98), 0 0 56px rgba(255,182,60,.8); }
+  #clkHud .clkTick { position:absolute; left:50%; top:50%; width:clamp(3px,.42vmin,6px); height:clamp(14px,2.4vmin,30px);
+      margin-left:calc(clamp(3px,.42vmin,6px) / -2); border-radius:6px; opacity:0; transform-origin:50% 0;
+      background:linear-gradient(180deg, rgba(255,246,206,1) 0%, rgba(255,206,104,.85) 65%, rgba(255,190,80,0) 100%);
+      box-shadow:0 0 10px rgba(255,206,110,.75); }
+  #clkHud .clkHand { position:absolute; left:50%; top:50%; width:clamp(6px,.9vmin,12px); height:52vmin;
+      margin-left:calc(clamp(6px,.9vmin,12px) / -2);
+      transform-origin:50% 0; transform:rotate(-6deg); border-radius:9px;
+      background:linear-gradient(180deg, #fffef8 0%, rgba(255,226,148,.96) 34%, rgba(255,186,62,.22) 100%);
+      filter:drop-shadow(0 0 18px rgba(255,200,96,.95)); }
   #barsWrap { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
   #barsWrap .barCol { position:absolute; top:0; height:100%; will-change:transform; }
   #dotsWrap { position:fixed; inset:0; z-index:44; pointer-events:none; }
@@ -808,9 +823,9 @@
       ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
       var pn = parseInt(String(target).replace(/[^0-9]/g, ''), 10) || 1;
       var fns = [slitExit, circleExit, dotsExit, barsExit,
-                 flipExit, zoomExit, curtainExit, tileExit, wipeExit, finalExit];
+                 flipExit, zoomExit, curtainExit, tileExit, wipeExit, clockExit];
       var fn = fns[(((pn - 1) % 10) + 10) % 10];
-      if (fn === finalExit) { fn(target, clicked); } else { fn(target); }
+      if (fn === clockExit) { fn(target, clicked); } else { fn(target); }
     }, 940);
   }
 
@@ -1122,6 +1137,96 @@
   }
 
   /* 第10种：点击处波纹打开 */
+  /* 第10种（终场）表盘：屏幕中心出现表心 → 时针绕点转一圈，像表针扫过一样把红包页擦掉，露出第10页 */
+  function clockExit(target) {
+    var VW = window.innerWidth, VH = window.innerHeight;
+    var cx = VW / 2, cy = VH / 2;
+    var R = Math.sqrt(cx * cx + cy * cy) + 6;
+    var gr = document.querySelector('.lottery');
+    var keep = gr.getAttribute('style') || '';
+    gr.classList.add('clkKeep');
+    gr.style.position = 'relative';
+    gr.style.zIndex = '40';
+
+    var hud = document.createElement('div'); hud.id = 'clkHud';
+    var dot = document.createElement('div'); dot.className = 'clkDot'; hud.appendChild(dot);
+    var ticks = [];
+    for (var i = 0; i < 12; i++) {
+      var tk = document.createElement('div');
+      tk.className = 'clkTick';
+      tk.style.transform = 'rotate(' + (i * 30) + 'deg) translateY(-19vmin)';
+      hud.appendChild(tk); ticks.push(tk);
+    }
+    var hand = document.createElement('div'); hand.className = 'clkHand'; hud.appendChild(hand);
+    document.body.appendChild(hud);
+
+    void hud.offsetWidth;
+    dot.style.transition = 'transform .34s cubic-bezier(.2,1.6,.4,1)';
+    dot.style.transform = 'scale(1)';
+    for (var t = 0; t < 12; t++) {
+      (function (t) {
+        setTimeout(function () {
+          ticks[t].style.transition = 'opacity .3s ease';
+          ticks[t].style.opacity = '1';
+        }, 70 + t * 26);
+      })(t);
+    }
+
+    setTimeout(function () {
+      location.hash = target;
+      render();
+      var rw = document.querySelector('.reward');
+      if (!rw) return;
+      rw.style.zIndex = '44';
+      rw.style.clipPath = 'polygon(50% 50%, 50% 50%)';
+      rw.style.webkitClipPath = 'polygon(50% 50%, 50% 50%)';
+      window.__clkReward = rw;
+    }, 170);
+
+    function clipAt(a) {
+      var rw = window.__clkReward;
+      if (!rw) return;
+      if (a >= 360) { rw.style.clipPath = 'none'; rw.style.webkitClipPath = 'none'; return; }
+      var pts = ['50% 50%'];
+      var steps = Math.max(2, Math.round(a / 5));
+      for (var s = 0; s <= steps; s++) {
+        var ang = (-90 + a * s / steps) * Math.PI / 180;
+        pts.push((cx + R * Math.cos(ang)).toFixed(1) + 'px ' + (cy + R * Math.sin(ang)).toFixed(1) + 'px');
+      }
+      var v = 'polygon(' + pts.join(', ') + ')';
+      rw.style.clipPath = v; rw.style.webkitClipPath = v;
+    }
+
+    var D = 1180, t0 = Date.now();
+    var iv = setInterval(function () {
+      var p = Math.min(1, (Date.now() - t0) / D);
+      var e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      var a = 360 * e;
+      hand.style.transform = 'rotate(' + a.toFixed(2) + 'deg)';
+      clipAt(a);
+      if (p >= 1) clearInterval(iv);
+    }, 16);
+
+    setTimeout(function () {
+      clearInterval(iv);
+      clipAt(360);
+      hand.style.transition = 'opacity .34s ease';
+      hand.style.opacity = '0';
+      dot.style.transition = 'opacity .3s ease';
+      dot.style.opacity = '0';
+      for (var q = 0; q < 12; q++) { ticks[q].style.transition = 'opacity .26s ease'; ticks[q].style.opacity = '0'; }
+      setTimeout(function () {
+        if (hud.parentNode) hud.parentNode.removeChild(hud);
+        gr.classList.remove('clkKeep');
+        gr.setAttribute('style', keep);
+        var rw = window.__clkReward;
+        if (rw) { rw.style.zIndex = ''; rw.style.clipPath = ''; rw.style.webkitClipPath = ''; }
+        window.__clkReward = null;
+        exiting = false;
+      }, 380);
+    }, D + 130);
+  }
+
   /* 第10种（终场）：聚光暗场 → 光核爆亮 → 12 道金光散开 → 星火四射 → 奖励页从光心绽放 */
   function finalExit(target, clicked) {
     var W = window.innerWidth, H = window.innerHeight;
