@@ -103,6 +103,8 @@
              transform:translateY(-50%); border-radius:2px;
              background:linear-gradient(90deg, #ffffff 0%, #ffe9a8 45%, #ff7a5c 100%);
              box-shadow:0 0 16px rgba(255,225,160,.95), 0 0 44px rgba(255,140,80,.85); }
+  #barsWrap { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
+  #barsWrap .barCol { position:absolute; top:0; height:100%; will-change:transform; }
   #dotsWrap { position:fixed; inset:0; z-index:44; pointer-events:none; }
   #dotsWrap .miniDot { position:absolute; width:12px; height:12px; border-radius:50%;
       transform:translate(-50%,-50%) scale(0); opacity:0;
@@ -742,9 +744,10 @@
     setTimeout(function () {
       ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
       var pick = Math.random();
-      if (pick < 0.34) { slitExit(target); }
-      else if (pick < 0.67) { circleExit(target); }
-      else { dotsExit(target); }
+      if (pick < 0.25) { slitExit(target); }
+      else if (pick < 0.5) { circleExit(target); }
+      else if (pick < 0.75) { dotsExit(target); }
+      else { barsExit(target); }
     }, 940);
   }
 
@@ -881,6 +884,60 @@
     requestAnimationFrame(step);
   }
 
+
+
+  /* 新转场：灰、蓝长方体从下方升起盖住整屏，再整体升出画面 */
+  function barsExit(target) {
+    var W = window.innerWidth, H = window.innerHeight;
+    var n = Math.max(6, Math.min(9, Math.round(W / 260)));
+    var wrap = document.createElement('div'); wrap.id = 'barsWrap';
+    var bars = [];
+    var i;
+    for (i = 0; i < n; i++) {
+      var b = document.createElement('div');
+      b.className = 'barCol';
+      b.style.left = (W * i / n).toFixed(1) + 'px';
+      b.style.width = (W / n + 1).toFixed(1) + 'px';
+      b.style.background = (i % 2 === 0) ? '#c6ccd6' : '#2f6bff';
+      b.style.transform = 'translateY(100%)';
+      wrap.appendChild(b);
+      bars.push(b);
+    }
+    document.body.appendChild(wrap);
+
+    location.hash = target;
+
+    var stagger = 50, riseDur = 440, pause = 110, outDur = 480;
+    setTimeout(function () {
+      for (var k = 0; k < n; k++) {
+        (function (k) {
+          setTimeout(function () {
+            bars[k].style.transition = 'transform ' + (riseDur / 1000) + 's cubic-bezier(.72,0,.22,1)';
+            bars[k].style.transform = 'translateY(0%)';
+          }, k * stagger);
+        })(k);
+      }
+    }, 30);
+
+    var coverEnd = 30 + (n - 1) * stagger + riseDur;
+    setTimeout(function () {
+      setTimeout(function () {
+        for (var k = 0; k < n; k++) {
+          (function (k) {
+            setTimeout(function () {
+              bars[k].style.transition = 'transform ' + (outDur / 1000) + 's cubic-bezier(.66,0,.24,1)';
+              bars[k].style.transform = 'translateY(-100%)';
+            }, k * stagger);
+          })(k);
+        }
+      }, pause);
+    }, coverEnd);
+
+    setTimeout(function () {
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+      exiting = false;
+    }, coverEnd + pause + (n - 1) * stagger + outDur + 80);
+  }
 
   /* 新转场：先冒出一些小点，小点再放大把页面“长”出来 */
   function dotsExit(target) {
