@@ -277,6 +277,7 @@
 
   @keyframes nameBtnIn{ 0%{opacity:0;transform:translateY(26px) scale(.72)} 60%{opacity:1} 100%{opacity:1;transform:none} }
   #nameBtn.show{ display:inline-block; animation:nameBtnIn .6s cubic-bezier(.22,1,.36,1) both; }
+  body.doneAll #nameBtn{ display:none !important; }
 
   .namelot{
     position:fixed; inset:0; z-index:80;
@@ -1533,7 +1534,7 @@
     var isEighth = isReward && n === '8';
 
     var introCls = (document.body.className.match(/intro-(?:on|out|reveal)/g) || []).join(' ');
-    document.body.className = (introCls ? introCls + ' ' : '') + (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '') + (isFourth ? ' p4' : '') + (isSeventh ? ' p7' : '') + (isNinth ? ' p9' : '') + (isSixth ? ' p6' : '') + (isFifth ? ' p5' : '') + (isSecond ? ' p2' : '') + (isThird ? ' p3' : '') + (isEighth ? ' p8' : '');
+    document.body.className = (introCls ? introCls + ' ' : '') + (isReward ? 'is-reward' : '') + (isLast ? ' p10' : '') + (isFirst ? ' p1' : '') + (isFourth ? ' p4' : '') + (isSeventh ? ' p7' : '') + (isNinth ? ' p9' : '') + (isSixth ? ' p6' : '') + (isFifth ? ' p5' : '') + (isSecond ? ' p2' : '') + (isThird ? ' p3' : '') + (isEighth ? ' p8' : '') + (gone.length >= TOTAL ? ' doneAll' : '');
     if (!isLast)  player.pause();
     if (!isFirst) mv.pause();
     if (!isFourth) rv4.pause();
