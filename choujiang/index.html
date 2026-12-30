@@ -937,49 +937,65 @@
 
   /* 第5种：立体翻转入场 */
   function flipExit(target) {
-    var reward = document.querySelector('.reward');
-    var scrim = document.createElement('div'); scrim.id = 'fxScrim';
-    document.body.appendChild(scrim);
-    location.hash = target;
-    reward.style.zIndex = '42';
-    reward.style.transformOrigin = '50% 50%';
-    reward.style.transition = 'none';
-    reward.style.transform = 'perspective(1600px) rotateY(-92deg) scale(.96)';
-    reward.style.opacity = '0.12';
-    void reward.offsetWidth;
-    reward.style.transition = 'transform .82s cubic-bezier(.18,.9,.24,1), opacity .34s ease';
-    reward.style.transform = 'perspective(1600px) rotateY(0deg) scale(1)';
-    reward.style.opacity = '1';
+    var wrap = document.createElement('div');
+    wrap.id = 'flipCard';
+    wrap.innerHTML = '<b>福</b>';
+    wrap.style.transformOrigin = '50% 50%';
+    wrap.style.transition = 'none';
+    wrap.style.transform = 'perspective(1000px) rotateY(-180deg) scale(.55)';
+    wrap.style.opacity = '0.15';
+    document.body.appendChild(wrap);
+    void wrap.offsetWidth;
+    wrap.style.transition = 'transform .58s cubic-bezier(.2,.9,.24,1), opacity .3s ease';
+    wrap.style.transform = 'perspective(1000px) rotateY(0deg) scale(1)';
+    wrap.style.opacity = '1';
+
     setTimeout(function () {
-      reward.style.transition = ''; reward.style.transform = ''; reward.style.zIndex = '';
-      reward.style.opacity = ''; reward.style.transformOrigin = '';
-      if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
-      exiting = false;
-    }, 900);
+      location.hash = target;
+      render();
+      setTimeout(function () {
+        wrap.style.transition = 'transform .64s cubic-bezier(.5,.02,.7,.3), opacity .4s ease .18s';
+        wrap.style.transform = 'perspective(1000px) rotateY(180deg) scale(1.06)';
+        wrap.style.opacity = '0';
+        setTimeout(function () {
+          if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          exiting = false;
+        }, 700);
+      }, 180);
+    }, 620);
   }
 
   /* 第6种：模糊推近 */
   function zoomExit(target) {
     var reward = document.querySelector('.reward');
-    var scrim = document.createElement('div'); scrim.id = 'fxScrim';
-    document.body.appendChild(scrim);
-    location.hash = target;
-    reward.style.zIndex = '42';
-    reward.style.transition = 'none';
-    reward.style.transform = 'scale(1.48)';
-    reward.style.filter = 'blur(18px)';
-    reward.style.opacity = '0';
-    void reward.offsetWidth;
-    reward.style.transition = 'transform .82s cubic-bezier(.16,.84,.24,1), filter .82s ease, opacity .46s ease';
-    reward.style.transform = 'scale(1)';
-    reward.style.filter = 'blur(0px)';
-    reward.style.opacity = '1';
+    var flash = document.createElement('div');
+    flash.id = 'zoomFlash';
+    document.body.appendChild(flash);
+    void flash.offsetWidth;
+    flash.style.transition = 'opacity .34s ease';
+    flash.style.opacity = '1';
+
     setTimeout(function () {
-      reward.style.transition = ''; reward.style.transform = ''; reward.style.filter = '';
-      reward.style.opacity = ''; reward.style.zIndex = '';
-      if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
-      exiting = false;
-    }, 900);
+      location.hash = target;
+      render();
+      reward.style.transition = 'none';
+      reward.style.transformOrigin = '50% 46%';
+      reward.style.transform = 'scale(2.1)';
+      reward.style.filter = 'blur(28px)';
+      reward.style.opacity = '0.2';
+      void reward.offsetWidth;
+      flash.style.transition = 'opacity .6s ease .04s';
+      flash.style.opacity = '0';
+      reward.style.transition = 'transform .92s cubic-bezier(.16,.86,.2,1), filter .92s ease, opacity .5s ease';
+      reward.style.transform = 'scale(1)';
+      reward.style.filter = 'blur(0px)';
+      reward.style.opacity = '1';
+      setTimeout(function () {
+        reward.style.cssText = '';
+        if (flash.parentNode) flash.parentNode.removeChild(flash);
+        exiting = false;
+      }, 1000);
+    }, 340);
   }
 
   /* 第7种：左右双幕对合后再拉开 */
@@ -1958,7 +1974,7 @@
 
     function nlDraw() {
       var seenPre = nlSeenPages();
-      var hasFixedPre = !nlFixUsed[0] || (seenPre.indexOf(4) > -1 && !nlFixUsed[4]);
+      var hasFixedPre = (seenPre.indexOf(4) > -1 && !nlFixUsed[4]) || !nlFixUsed[0];
       if (nlRolling || nlEntering) return;
       if (nlPool.length === 0 && !hasFixedPre) return;
       nlRolling = true;
@@ -1981,12 +1997,13 @@
       var curPage = nlCurPage();
       var seen = nlSeenPages();
       var res = [], k, at;
-      if (!nlFixUsed[0]) {
-        res = ['刘柏阳', '武皓煊'];
-        nlFixUsed[0] = true;
-      } else if (seen.indexOf(4) > -1 && !nlFixUsed[4]) {
+      if (seen.indexOf(4) > -1 && !nlFixUsed[4]) {
+        /* 到过奖励页4：固定出这 4 人（2 人一组 + 下方三人块） */
         res = ['马梓月', '王宣棋', '刘伯阳', '秘刘笑安'];
         nlFixUsed[4] = true;
+      } else if (!nlFixUsed[0]) {
+        res = ['刘柏阳', '武皓煊'];
+        nlFixUsed[0] = true;
       } else {
         var wantN = Math.min(nlPool.length, (Math.random() < 0.5) ? 4 : 3);
         res = nlShuffle(nlPool.slice()).slice(0, wantN);
