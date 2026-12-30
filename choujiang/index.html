@@ -280,6 +280,11 @@
   .nl-ring{ position:fixed; z-index:7; pointer-events:none; border-radius:50%;
       border:3px solid rgba(255,238,190,.92);
       box-shadow:0 0 28px rgba(255,196,90,.9), inset 0 0 28px rgba(255,196,90,.55); }
+  /* 抽人页只保留：名字、本次人数、按钮文字 */
+  .nl-title, .nl-sub, .nl-tip, .nl-meta{ display:none !important; }
+  .nl-go{ display:block; margin:0 auto; }
+  .nl-reset{ display:block; margin:12px auto 0; }
+
   .nl-win{ position:fixed; z-index:7; display:none; pointer-events:none; text-align:center; white-space:nowrap;
       font-weight:900; letter-spacing:.01em; line-height:1.1;
       background:linear-gradient(180deg,#fffdf2 0%,#fff0b8 30%,#ffca52 62%,#ff9a2b 100%);
