@@ -1315,6 +1315,7 @@
       nlBulbHide();
       // 爆炸后只重建 3×3 这一屏：第 4 行收起，保证整块框完整落在屏幕里
       if (nlRow4) nlRow4.style.display = 'none';
+      if (nlNum) nlNum.style.marginTop = '14px';
       nlFxHidden = nlFxHidden.filter(function (el) { return nlCells.indexOf(el) < 9; });
       if (nlRoot) nlRoot.scrollTop = 0;
 
@@ -1489,6 +1490,7 @@
       }
       nlFxHidden = [];
       if (nlWin) { nlWin.classList.remove('in'); nlWin.style.display = 'none'; nlWin.textContent = ''; }
+      if (nlNum) nlNum.style.marginTop = '';
       if (nlFlash) { nlFlash.style.animation = 'none'; nlFlash.style.opacity = '0'; }
       if (nlRoot) nlRoot.classList.remove('shake');
       for (var m = 0; m < nlCells.length; m++) nlCells[m].classList.remove('winout');
