@@ -268,6 +268,33 @@
       box-shadow:inset 0 0 22px rgba(255,255,255,.35), 0 0 22px rgba(255,140,60,.45) !important; }
   .nl-grid.nl-wreck{ animation:nlWreck .34s steps(2) infinite; }
   @keyframes nlWreck{ 0%{ filter:hue-rotate(0deg) } 50%{ filter:hue-rotate(30deg) } 100%{ filter:hue-rotate(0deg) } }
+  .nl-fw{ position:fixed; inset:0; width:100%; height:100%; z-index:6; pointer-events:none; display:none; }
+  .nl-flash{ position:fixed; inset:0; z-index:9; pointer-events:none; opacity:0;
+      background:radial-gradient(circle at 50% 46%, #ffffff 0%, #ffeab4 22%, rgba(255,168,70,.55) 46%, rgba(255,90,40,0) 74%); }
+  @keyframes boomFlash{ 0%{opacity:0; transform:scale(.15)} 14%{opacity:1; transform:scale(1)} 100%{opacity:0; transform:scale(1.7)} }
+  .namelot.shake{ animation:pageShake .34s ease-in-out 3 both; }
+  @keyframes pageShake{ 0%,100%{transform:translate(0,0)} 15%{transform:translate(-10px,7px)} 30%{transform:translate(9px,-8px)}
+      45%{transform:translate(-8px,-6px)} 60%{transform:translate(7px,9px)} 75%{transform:translate(-6px,5px)} 90%{transform:translate(5px,-5px)} }
+  .nl-shard{ position:fixed; z-index:8; pointer-events:none; will-change:transform,opacity; border-radius:3px;
+      box-shadow:0 0 10px rgba(255,190,90,.5); }
+  .nl-ring{ position:fixed; z-index:7; pointer-events:none; border-radius:50%;
+      border:3px solid rgba(255,238,190,.92);
+      box-shadow:0 0 28px rgba(255,196,90,.9), inset 0 0 28px rgba(255,196,90,.55); }
+  .nl-win{ position:fixed; z-index:7; display:none; pointer-events:none; text-align:center; white-space:nowrap;
+      font-weight:900; letter-spacing:.01em; line-height:1.1;
+      background:linear-gradient(180deg,#fffdf2 0%,#fff0b8 30%,#ffca52 62%,#ff9a2b 100%);
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+      filter:drop-shadow(0 0 12px rgba(255,214,130,.95)) drop-shadow(0 0 34px rgba(255,150,40,.7)); }
+  .nl-win.in{ animation:winIn .95s cubic-bezier(.2,1.25,.36,1) both, winPulse 1.8s ease-in-out 1.05s infinite; }
+  @keyframes winIn{
+      0%{ opacity:0; transform:translateY(-50%) scale(1.95) rotate(-3deg); filter:blur(18px) drop-shadow(0 0 22px rgba(255,222,150,.95)); }
+      58%{ opacity:1; transform:translateY(-50%) scale(.93) rotate(1deg); filter:blur(0) drop-shadow(0 0 20px rgba(255,228,160,1)); }
+      100%{ opacity:1; transform:translateY(-50%) scale(1) rotate(0); filter:drop-shadow(0 0 12px rgba(255,214,130,.95)) drop-shadow(0 0 34px rgba(255,150,40,.7)); } }
+  @keyframes winPulse{
+      0%,100%{ filter:drop-shadow(0 0 12px rgba(255,214,130,.9)) drop-shadow(0 0 30px rgba(255,150,40,.6)); }
+      50%{ filter:drop-shadow(0 0 22px rgba(255,240,180,1)) drop-shadow(0 0 58px rgba(255,170,55,.95)); } }
+  .nl-cell.winout{ opacity:.1 !important; filter:blur(3px); }
+
   .nl-cell{
     aspect-ratio:1.02; display:flex; align-items:center; justify-content:center;
     border-radius:clamp(12px,2vw,20px);
@@ -539,6 +566,9 @@
 
   <div class="namelot" id="namelot">
     <button class="nl-close" id="nlClose" type="button">← 返回抽奖</button>
+    <canvas class="nl-fw" id="nlFw"></canvas>
+    <div class="nl-flash" id="nlFlash"></div>
+    <div class="nl-win" id="nlWin"></div>
     <div class="nl-wrap">
       <h1 class="nl-title">抽奖</h1>
       <p class="nl-sub">一格一个字 · 横着一排是一个名字 · 共 <b>48</b> 人</p>
@@ -1029,6 +1059,7 @@
     function nlClearTimers() {
       for (var i = 0; i < nlTimers.length; i++) clearTimeout(nlTimers[i]);
       nlTimers = [];
+      if (typeof nlFxClear === 'function') nlFxClear();
     }
     function nlInit() {
       nlClearTimers();
@@ -1183,6 +1214,286 @@
       nlBulbs.style.display = 'none';
       for (var i = 0; i < nlBulbs.children.length; i++) nlBulbs.children[i].classList.remove('on');
     }
+    /* ============ 第 10 次：爆炸 → 重建 → 亮灯 → 烟花 → 揭字 ============ */
+    var nlFw     = document.getElementById('nlFw');
+    var nlFlash  = document.getElementById('nlFlash');
+    var nlWin    = document.getElementById('nlWin');
+    var nlCloseEl = document.getElementById('nlClose');
+    var nlFxShards = [], nlFxTimers2 = [], nlFxHidden = [];
+    var nlFwOn = false, nlFwRAF = 0, nlFwParts = [], nlFwLast = 0, nlFwSpawnAt = 0;
+    var nlFwCtx = null, nlFwW = 0, nlFwH = 0;
+    var NL_SHARD_COLORS = ['#ffd76a','#ffb347','#ff7a45','#ffe9a8','#e33a2a','#ffefc4','#c62b18','#fff3d0'];
+
+    function nlFxTimer(fn, ms) { var t = setTimeout(fn, ms); nlFxTimers2.push(t); return t; }
+
+    /* ---- 把一块区域炸成飞散的碎块 ---- */
+    function nlShard(rect, power) {
+      var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      var n = Math.min(14, Math.max(4, Math.round(rect.width * rect.height / 5200)));
+      power = power || 1;
+      for (var i = 0; i < n; i++) {
+        var pw = Math.max(7, rect.width * (0.1 + Math.random() * 0.28));
+        var ph = Math.max(5, rect.height * (0.08 + Math.random() * 0.22));
+        var px = rect.left + Math.random() * Math.max(1, rect.width - pw);
+        var py = rect.top + Math.random() * Math.max(1, rect.height - ph);
+        var d = document.createElement('div');
+        d.className = 'nl-shard';
+        d.style.left = px.toFixed(1) + 'px';
+        d.style.top  = py.toFixed(1) + 'px';
+        d.style.width = pw.toFixed(1) + 'px';
+        d.style.height = ph.toFixed(1) + 'px';
+        d.style.background = NL_SHARD_COLORS[Math.floor(Math.random() * NL_SHARD_COLORS.length)];
+        if (Math.random() < 0.3) d.style.borderRadius = '50%';
+        nlRoot.appendChild(d);
+        nlFxShards.push(d);
+        var ang = Math.atan2(cy - (py + ph / 2), cx - (px + pw / 2)) + (Math.random() - 0.5) * 1.6;
+        var sp  = power * (180 + Math.random() * 780);
+        var vx  = Math.cos(ang) * sp;
+        var vy  = Math.sin(ang) * sp - 280 - Math.random() * 300;
+        var rot = (Math.random() - 0.5) * 1500;
+        var dur = 950 + Math.random() * 900;
+        var kf = [];
+        for (var k = 0; k <= 8; k++) {
+          var t = k / 8;
+          kf.push({
+            offset: t,
+            transform: 'translate(' + (vx * t).toFixed(1) + 'px,' + (vy * t + 0.5 * 2300 * t * t).toFixed(1) + 'px) rotate(' + (rot * t).toFixed(0) + 'deg) scale(' + (1 - t * 0.5).toFixed(2) + ')',
+            opacity: t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.45)
+          });
+        }
+        d.animate(kf, { duration: dur, easing: 'linear', fill: 'forwards' });
+      }
+    }
+
+    /* ---- 整页爆炸 ---- */
+    function nlBoomFx() {
+      if (!nlRoot) return;
+      if (nlFlash) { nlFlash.style.animation = 'none'; void nlFlash.offsetWidth; nlFlash.style.animation = 'boomFlash .85s ease-out both'; }
+      nlRoot.classList.remove('shake'); void nlRoot.offsetWidth; nlRoot.classList.add('shake');
+
+      var targets = [], used = [];
+      function add(el) {
+        if (!el || used.indexOf(el) > -1) return;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.45) return;
+        var r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) return;
+        used.push(el); targets.push({ el: el, r: r });
+      }
+      for (var i = 0; i < nlCells.length; i++) add(nlCells[i]);
+      var kids = document.querySelectorAll('#namelot .nl-wrap > *');
+      for (var j = 0; j < kids.length; j++) {
+        if (kids[j].classList.contains('nl-grid') || kids[j].classList.contains('nl-row4')) continue;
+        add(kids[j]);
+      }
+      add(nlCloseEl);
+
+      var midX = window.innerWidth / 2, midY = window.innerHeight * 0.4;
+      for (var m = 0; m < targets.length; m++) {
+        var tg = targets[m], r = tg.r;
+        nlShard(r, 1);
+        nlFxHidden.push(tg.el);
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var ang = Math.atan2(cy - midY, cx - midX) + (Math.random() - 0.5) * 0.7;
+        var dist = 300 + Math.random() * 540;
+        var dx = Math.cos(ang) * dist, dy = Math.sin(ang) * dist + 620 + Math.random() * 260;
+        var rot2 = (Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 340);
+        tg.el.animate([
+          { offset: 0,    transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 },
+          { offset: 0.28, transform: 'translate(' + (dx * 0.3).toFixed(1) + 'px,' + (dy * 0.12).toFixed(1) + 'px) rotate(' + (rot2 * 0.3).toFixed(0) + 'deg) scale(1.03)', opacity: 1 },
+          { offset: 0.62, transform: 'translate(' + (dx * 0.7).toFixed(1) + 'px,' + (dy * 0.5).toFixed(1) + 'px) rotate(' + (rot2 * 0.7).toFixed(0) + 'deg) scale(.94)', opacity: 0.85 },
+          { offset: 1,    transform: 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px) rotate(' + rot2.toFixed(0) + 'deg) scale(.7)', opacity: 0 }
+        ], { duration: 1100 + Math.random() * 480, easing: 'cubic-bezier(.3,.55,.45,1)', fill: 'forwards' });
+      }
+      nlFxTimer(nlRebuildFx, 1700);
+    }
+
+    /* ---- 全部重新长回来 ---- */
+    function nlRebuildFx() {
+      if (!nlRoot) return;
+      nlRoot.classList.remove('shake');
+      nlBulbHide();
+      // 爆炸后只重建 3×3 这一屏：第 4 行收起，保证整块框完整落在屏幕里
+      if (nlRow4) nlRow4.style.display = 'none';
+      nlFxHidden = nlFxHidden.filter(function (el) { return nlCells.indexOf(el) < 9; });
+      if (nlRoot) nlRoot.scrollTop = 0;
+
+      var g0 = nlGrid ? nlGrid.getBoundingClientRect() : { left: window.innerWidth / 2 - 180, top: window.innerHeight * 0.3, width: 360, height: 360 };
+      var ring = document.createElement('div');
+      ring.className = 'nl-ring';
+      var rs = Math.max(g0.width, g0.height) * 0.5;
+      ring.style.left = (g0.left + g0.width / 2 - rs).toFixed(1) + 'px';
+      ring.style.top  = (g0.top + g0.height / 2 - rs).toFixed(1) + 'px';
+      ring.style.width = (rs * 2).toFixed(1) + 'px';
+      ring.style.height = (rs * 2).toFixed(1) + 'px';
+      nlRoot.appendChild(ring);
+      nlFxShards.push(ring);
+      ring.animate([
+        { offset: 0, transform: 'scale(.22)', opacity: 0 },
+        { offset: 0.26, transform: 'scale(1)', opacity: 1 },
+        { offset: 1, transform: 'scale(2.5)', opacity: 0 }
+      ], { duration: 900, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+
+      for (var i = 0; i < nlFxHidden.length; i++) (function (el, idx) {
+        el.getAnimations().forEach(function (a) { a.cancel(); });
+        el.style.visibility = '';
+        el.classList.remove('broken', 'glitch', 'wreck');
+        el.animate([
+          { offset: 0, opacity: 0, transform: 'scale(.18) rotate(-9deg)' },
+          { offset: 0.66, opacity: 1, transform: 'scale(1.1) rotate(2deg)' },
+          { offset: 1, opacity: 1, transform: 'none' }
+        ], { duration: 640, delay: idx * 52, easing: 'cubic-bezier(.22,1.2,.36,1)', fill: 'both' });
+      })(nlFxHidden[i], i);
+
+      if (nlGrid) nlGrid.classList.remove('nl-wreck');
+
+      nlFxTimer(function () {
+        for (var q = nlFxShards.length - 1; q >= 0; q--) {
+          var sq = nlFxShards[q];
+          if (sq.className === 'nl-ring') continue;
+          sq.getAnimations().forEach(function (a) { a.cancel(); });
+          if (sq.parentNode) sq.parentNode.removeChild(sq);
+          nlFxShards.splice(q, 1);
+        }
+      }, 1300);
+      nlFxTimer(function () { if (nlRoot) nlRoot.scrollTop = 0; nlBulbShow(); }, 1350);
+      nlFxTimer(function () { nlFwStart(); }, 2850);
+      nlFxTimer(function () {
+        nlWinShow();
+        nlRolling = false;
+        if (nlPool.length === 0) { nlGo.disabled = true; nlGo.textContent = '全 部 抽 完'; }
+        else { nlGo.disabled = false; nlGo.textContent = '再 抽 一 次'; }
+        nlTip.textContent = '第 ' + nlCount + ' 次：抽奖器崩坏了 ✦ 无敌美少女sun老师 ✦';
+      }, 4500);
+    }
+
+    /* ---- 烟花 ---- */
+    function nlFwResize() {
+      if (!nlFw) return;
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      nlFwW = window.innerWidth; nlFwH = window.innerHeight;
+      nlFw.width = Math.round(nlFwW * dpr);
+      nlFw.height = Math.round(nlFwH * dpr);
+      nlFwCtx = nlFw.getContext('2d');
+      if (nlFwCtx) nlFwCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    var NL_FW_COLORS = ['#ff5a3c','#ffd23e','#ff8a2b','#4cd964','#2f9cff','#a06bff','#ff4fae','#fff2c4'];
+    function nlFwBurst(x, y) {
+      var c1 = NL_FW_COLORS[Math.floor(Math.random() * NL_FW_COLORS.length)];
+      var c2 = NL_FW_COLORS[Math.floor(Math.random() * NL_FW_COLORS.length)];
+      var n = 44 + Math.floor(Math.random() * 26);
+      var spd = 300 + Math.random() * 190;
+      for (var i = 0; i < n; i++) {
+        var a = Math.PI * 2 * i / n + Math.random() * 0.14;
+        var v = spd * (0.42 + Math.random() * 0.9);
+        nlFwParts.push({
+          x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+          life: 0, max: 880 + Math.random() * 760,
+          col: Math.random() < 0.5 ? c1 : c2,
+          w: 1.4 + Math.random() * 2.2
+        });
+      }
+    }
+    function nlFwStart() {
+      if (!nlFw || nlFwOn) return;
+      nlFwOn = true;
+      nlFw.style.display = 'block';
+      nlFwResize();
+      nlFwParts = []; nlFwLast = 0; nlFwSpawnAt = 0;
+      var step = function (ts) {
+        if (!nlFwOn) return;
+        if (!nlFwCtx) { nlFwRAF = requestAnimationFrame(step); return; }
+        var c = nlFwCtx;
+        var dt = nlFwLast ? Math.min(34, ts - nlFwLast) : 16;
+        nlFwLast = ts;
+        c.globalCompositeOperation = 'destination-out';
+        c.fillStyle = 'rgba(0,0,0,.20)';
+        c.fillRect(0, 0, nlFwW, nlFwH);
+        c.globalCompositeOperation = 'lighter';
+        if (ts - nlFwSpawnAt > 480) {
+          nlFwSpawnAt = ts;
+          nlFwBurst(nlFwW * (0.18 + Math.random() * 0.64), nlFwH * (0.15 + Math.random() * 0.45));
+          if (Math.random() < 0.45) nlFwBurst(nlFwW * (0.1 + Math.random() * 0.8), nlFwH * (0.1 + Math.random() * 0.5));
+        }
+        for (var i = nlFwParts.length - 1; i >= 0; i--) {
+          var pt = nlFwParts[i];
+          pt.life += dt;
+          if (pt.life > pt.max) { nlFwParts.splice(i, 1); continue; }
+          pt.vy += 520 * (dt / 1000);
+          pt.vx *= Math.pow(0.985, dt / 16);
+          pt.vy *= Math.pow(0.988, dt / 16);
+          pt.x += pt.vx * (dt / 1000);
+          pt.y += pt.vy * (dt / 1000);
+          var k = 1 - pt.life / pt.max;
+          c.globalAlpha = Math.max(0, k);
+          c.fillStyle = pt.col;
+          c.beginPath();
+          c.arc(pt.x, pt.y, pt.w * (0.35 + k * 0.95), 0, Math.PI * 2);
+          c.fill();
+        }
+        c.globalAlpha = 1;
+        nlFwRAF = requestAnimationFrame(step);
+      };
+      nlFwRAF = requestAnimationFrame(step);
+    }
+    function nlFwStop() {
+      nlFwOn = false;
+      if (nlFwRAF) cancelAnimationFrame(nlFwRAF);
+      nlFwRAF = 0;
+      nlFwParts = [];
+      if (nlFw) {
+        nlFw.style.display = 'none';
+        if (nlFwCtx) nlFwCtx.clearRect(0, 0, nlFwW, nlFwH);
+      }
+    }
+
+    /* ---- 抽奖框里揭出「无敌美少女sun老师」 ---- */
+    function nlWinShow() {
+      if (!nlWin || !nlGrid) return;
+      var g = nlGrid.getBoundingClientRect();
+      nlWin.textContent = '无敌美少女sun老师';
+      nlWin.style.display = 'block';
+      nlWin.style.width = g.width.toFixed(1) + 'px';
+      nlWin.style.left = g.left.toFixed(1) + 'px';
+      nlWin.style.top  = (g.top + g.height / 2).toFixed(1) + 'px';
+      var fs = Math.min(g.width / 9.4, window.innerHeight * 0.1, 96);
+      nlWin.style.fontSize = fs.toFixed(1) + 'px';
+      var guard = 0;
+      while (nlWin.scrollWidth > g.width + 4 && guard < 40) {
+        fs = fs * 0.94;
+        nlWin.style.fontSize = fs.toFixed(1) + 'px';
+        guard++;
+      }
+      for (var i = 0; i < nlCells.length; i++) nlCells[i].classList.add('winout');
+      nlWin.classList.remove('in');
+      void nlWin.offsetWidth;
+      nlWin.classList.add('in');
+    }
+
+    /* ---- 清理本轮特效，恢复原状 ---- */
+    function nlFxClear() {
+      nlFwStop();
+      for (var i = 0; i < nlFxTimers2.length; i++) clearTimeout(nlFxTimers2[i]);
+      nlFxTimers2 = [];
+      for (var j = 0; j < nlFxShards.length; j++) {
+        var sd = nlFxShards[j];
+        if (sd.getAnimations) sd.getAnimations().forEach(function (a) { a.cancel(); });
+        if (sd.parentNode) sd.parentNode.removeChild(sd);
+      }
+      nlFxShards = [];
+      for (var k = 0; k < nlFxHidden.length; k++) {
+        var el = nlFxHidden[k];
+        el.getAnimations().forEach(function (a) { a.cancel(); });
+        el.style.visibility = '';
+        el.classList.remove('broken', 'glitch');
+      }
+      nlFxHidden = [];
+      if (nlWin) { nlWin.classList.remove('in'); nlWin.style.display = 'none'; nlWin.textContent = ''; }
+      if (nlFlash) { nlFlash.style.animation = 'none'; nlFlash.style.opacity = '0'; }
+      if (nlRoot) nlRoot.classList.remove('shake');
+      for (var m = 0; m < nlCells.length; m++) nlCells[m].classList.remove('winout');
+    }
+
     function nlDraw() {
       var seenPre = nlSeenPages();
       var hasFixedPre = !nlFixUsed[0] || (seenPre.indexOf(4) > -1 && !nlFixUsed[4]);
@@ -1343,7 +1654,6 @@
               el.classList.remove('glitch');
               el.classList.add('broken');
               el.textContent = nlRandSym();
-              if (idx === 0) nlBulbShow();
             }, idx * 95);
             nlTimers.push(tt);
           })(cells[k3], k3);
@@ -1354,9 +1664,10 @@
             nlTip.textContent = '第 ' + nlCount + ' 次：抽奖器崩坏了 ✦ 符号乱码 ✦';
             nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 本次 <b>' + people + '</b> 人 · 剩余 <b>' + nlPool.length + '</b> 人';
             if (nlNum) { nlNum.style.display = 'block'; nlNum.innerHTML = '本次抽 <b>' + people + '</b> 人'; }
-            nlGo.disabled = false;
-            nlGo.textContent = '再 抽 一 次';
-          }, cells.length * 95 + 360);
+            nlGo.disabled = true;
+            nlGo.textContent = '✦ 崩 坏 中 ✦';
+            nlBoomFx();
+          }, cells.length * 95 + 300);
           nlTimers.push(t3);
         }, 820);
         nlTimers.push(t2);
