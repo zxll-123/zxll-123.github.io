@@ -103,6 +103,31 @@
              transform:translateY(-50%); border-radius:2px;
              background:linear-gradient(90deg, #ffffff 0%, #ffe9a8 45%, #ff7a5c 100%);
              box-shadow:0 0 16px rgba(255,225,160,.95), 0 0 44px rgba(255,140,80,.85); }
+  #fxScrim { position:fixed; inset:0; z-index:41; pointer-events:none; background:rgba(26,0,0,.78);
+      animation:fxScrimOut .78s ease both; }
+  @keyframes fxScrimOut { 0%{opacity:1} 100%{opacity:0} }
+  #curWrap { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
+  #curWrap .cur { position:absolute; top:0; height:100%; width:52%; }
+  #tileWrap { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
+  #tileWrap .tileCell { position:absolute; will-change:transform,opacity; }
+  #wipeWrap { position:fixed; inset:0; z-index:46; pointer-events:none;
+      background:linear-gradient(180deg,#c9161f 0%,#d9a63c 100%); }
+  #rippleWrap { position:fixed; inset:0; z-index:44; pointer-events:none; overflow:hidden; }
+  #rippleWrap .rip { position:absolute; border-radius:50%; border:3px solid rgba(255,226,152,.9);
+      transform:translate(-50%,-50%) scale(.25); opacity:.95; }
+  @keyframes lotBackIn { 0%{opacity:0;transform:translateY(22px) scale(.955)} 100%{opacity:1;transform:none} }
+  .lottery.back-in h1, .lottery.back-in #headSub { animation:lotBackIn .54s cubic-bezier(.22,1,.36,1) both; }
+  .lottery.back-in .packet:not(.gone) { animation:lotBackIn .54s cubic-bezier(.22,1,.36,1) both; }
+  .lottery.back-in .packet:nth-child(1){animation-delay:.02s}
+  .lottery.back-in .packet:nth-child(2){animation-delay:.055s}
+  .lottery.back-in .packet:nth-child(3){animation-delay:.09s}
+  .lottery.back-in .packet:nth-child(4){animation-delay:.125s}
+  .lottery.back-in .packet:nth-child(5){animation-delay:.16s}
+  .lottery.back-in .packet:nth-child(6){animation-delay:.195s}
+  .lottery.back-in .packet:nth-child(7){animation-delay:.23s}
+  .lottery.back-in .packet:nth-child(8){animation-delay:.265s}
+  .lottery.back-in .packet:nth-child(9){animation-delay:.30s}
+  .lottery.back-in .packet:nth-child(10){animation-delay:.335s}
   #barsWrap { position:fixed; inset:0; z-index:46; pointer-events:none; overflow:hidden; }
   #barsWrap .barCol { position:absolute; top:0; height:100%; will-change:transform; }
   #dotsWrap { position:fixed; inset:0; z-index:44; pointer-events:none; }
@@ -767,11 +792,11 @@
 
     setTimeout(function () {
       ['wipeBox', 'wipeBox2'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
-      var pick = Math.random();
-      if (pick < 0.25) { slitExit(target); }
-      else if (pick < 0.5) { circleExit(target); }
-      else if (pick < 0.75) { dotsExit(target); }
-      else { barsExit(target); }
+      var pn = parseInt(String(target).replace(/[^0-9]/g, ''), 10) || 1;
+      var fns = [slitExit, circleExit, dotsExit, barsExit,
+                 flipExit, zoomExit, curtainExit, tileExit, wipeExit, rippleExit];
+      var fn = fns[(((pn - 1) % 10) + 10) % 10];
+      if (fn === rippleExit) { fn(target, clicked); } else { fn(target); }
     }, 940);
   }
 
@@ -909,6 +934,211 @@
   }
 
 
+
+  /* 第5种：立体翻转入场 */
+  function flipExit(target) {
+    var reward = document.querySelector('.reward');
+    var scrim = document.createElement('div'); scrim.id = 'fxScrim';
+    document.body.appendChild(scrim);
+    location.hash = target;
+    reward.style.zIndex = '42';
+    reward.style.transformOrigin = '50% 50%';
+    reward.style.transition = 'none';
+    reward.style.transform = 'perspective(1600px) rotateY(-92deg) scale(.96)';
+    reward.style.opacity = '0.12';
+    void reward.offsetWidth;
+    reward.style.transition = 'transform .82s cubic-bezier(.18,.9,.24,1), opacity .34s ease';
+    reward.style.transform = 'perspective(1600px) rotateY(0deg) scale(1)';
+    reward.style.opacity = '1';
+    setTimeout(function () {
+      reward.style.transition = ''; reward.style.transform = ''; reward.style.zIndex = '';
+      reward.style.opacity = ''; reward.style.transformOrigin = '';
+      if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
+      exiting = false;
+    }, 900);
+  }
+
+  /* 第6种：模糊推近 */
+  function zoomExit(target) {
+    var reward = document.querySelector('.reward');
+    var scrim = document.createElement('div'); scrim.id = 'fxScrim';
+    document.body.appendChild(scrim);
+    location.hash = target;
+    reward.style.zIndex = '42';
+    reward.style.transition = 'none';
+    reward.style.transform = 'scale(1.48)';
+    reward.style.filter = 'blur(18px)';
+    reward.style.opacity = '0';
+    void reward.offsetWidth;
+    reward.style.transition = 'transform .82s cubic-bezier(.16,.84,.24,1), filter .82s ease, opacity .46s ease';
+    reward.style.transform = 'scale(1)';
+    reward.style.filter = 'blur(0px)';
+    reward.style.opacity = '1';
+    setTimeout(function () {
+      reward.style.transition = ''; reward.style.transform = ''; reward.style.filter = '';
+      reward.style.opacity = ''; reward.style.zIndex = '';
+      if (scrim.parentNode) scrim.parentNode.removeChild(scrim);
+      exiting = false;
+    }, 900);
+  }
+
+  /* 第7种：左右双幕对合后再拉开 */
+  function curtainExit(target) {
+    var wrap = document.createElement('div'); wrap.id = 'curWrap';
+    var L = document.createElement('div'); L.className = 'cur';
+    L.style.left = '0';
+    L.style.background = 'linear-gradient(180deg,#c9161f 0%,#8c0a10 100%)';
+    L.style.transform = 'translateX(-101%)';
+    var R = document.createElement('div'); R.className = 'cur';
+    R.style.right = '0';
+    R.style.background = 'linear-gradient(180deg,#f6d783 0%,#d09a2f 100%)';
+    R.style.transform = 'translateX(101%)';
+    wrap.appendChild(L); wrap.appendChild(R);
+    document.body.appendChild(wrap);
+
+    setTimeout(function () {
+      L.style.transition = R.style.transition = 'transform .46s cubic-bezier(.72,0,.2,1)';
+      L.style.transform = 'translateX(0)'; R.style.transform = 'translateX(0)';
+      setTimeout(function () {
+        location.hash = target;
+        setTimeout(function () {
+          L.style.transition = R.style.transition = 'transform .5s cubic-bezier(.6,0,.26,1)';
+          L.style.transform = 'translateX(-101%)'; R.style.transform = 'translateX(101%)';
+          setTimeout(function () {
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+            exiting = false;
+          }, 560);
+        }, 120);
+      }, 470);
+    }, 30);
+  }
+
+  /* 第8种：方块矩阵铺满后逐格翻落 */
+  function tileExit(target) {
+    var W = window.innerWidth, H = window.innerHeight;
+    var COLS = 7, ROWS = 5, n = COLS * ROWS;
+    var wrap = document.createElement('div'); wrap.id = 'tileWrap';
+    var tiles = [], r, c, i;
+    for (r = 0; r < ROWS; r++) {
+      for (c = 0; c < COLS; c++) {
+        var t = document.createElement('div');
+        t.className = 'tileCell';
+        t.style.left = (W * c / COLS).toFixed(1) + 'px';
+        t.style.top = (H * r / ROWS).toFixed(1) + 'px';
+        t.style.width = (W / COLS + 1).toFixed(1) + 'px';
+        t.style.height = (H / ROWS + 1).toFixed(1) + 'px';
+        t.style.background = ((r + c) % 2 === 0)
+          ? 'linear-gradient(135deg,#d21822 0%,#8d0a10 100%)'
+          : 'linear-gradient(135deg,#f8de95 0%,#cd982b 100%)';
+        t.style.transform = 'scale(0.35)';
+        t.style.opacity = '0';
+        wrap.appendChild(t);
+        tiles.push(t);
+      }
+    }
+    document.body.appendChild(wrap);
+
+    for (i = 0; i < n; i++) {
+      (function (i) {
+        setTimeout(function () {
+          tiles[i].style.transition = 'transform .3s cubic-bezier(.3,1.4,.5,1), opacity .22s ease';
+          tiles[i].style.transform = 'scale(1)';
+          tiles[i].style.opacity = '1';
+        }, i * 13);
+      })(i);
+    }
+
+    var coverEnd = 30 + (n - 1) * 13 + 300;
+    setTimeout(function () {
+      location.hash = target;
+      setTimeout(function () {
+        for (var k = 0; k < n; k++) {
+          (function (k) {
+            setTimeout(function () {
+              tiles[k].style.transition = 'transform .34s cubic-bezier(.5,0,.75,0), opacity .3s ease';
+              tiles[k].style.transform = 'scale(0)';
+              tiles[k].style.opacity = '0';
+            }, k * 11);
+          })(k);
+        }
+        setTimeout(function () {
+          if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          exiting = false;
+        }, n * 11 + 420);
+      }, 110);
+    }, coverEnd);
+  }
+
+  /* 第9种：整片擦除（从左铺满，再向右擦掉） */
+  function wipeExit(target) {
+    var wrap = document.createElement('div'); wrap.id = 'wipeWrap';
+    wrap.style.clipPath = 'inset(0 100% 0 0)';
+    document.body.appendChild(wrap);
+    setTimeout(function () {
+      wrap.style.transition = 'clip-path .46s cubic-bezier(.72,0,.2,1)';
+      wrap.style.clipPath = 'inset(0 0 0 0)';
+      setTimeout(function () {
+        location.hash = target;
+        setTimeout(function () {
+          wrap.style.transition = 'clip-path .52s cubic-bezier(.6,0,.26,1)';
+          wrap.style.clipPath = 'inset(0 0 0 100%)';
+          setTimeout(function () {
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+            exiting = false;
+          }, 580);
+        }, 130);
+      }, 470);
+    }, 30);
+  }
+
+  /* 第10种：点击处波纹打开 */
+  function rippleExit(target, clicked) {
+    var W = window.innerWidth, H = window.innerHeight;
+    var cx = W / 2, cy = H / 2;
+    if (clicked && clicked.getBoundingClientRect) {
+      var bb = clicked.getBoundingClientRect();
+      cx = bb.left + bb.width / 2; cy = bb.top + bb.height / 2;
+    }
+    var R = 0;
+    [[0, 0], [W, 0], [0, H], [W, H]].forEach(function (pt) {
+      var d = Math.hypot(pt[0] - cx, pt[1] - cy);
+      if (d > R) R = d;
+    });
+    R = Math.round(R * 1.06) + 12;
+
+    var reward = document.querySelector('.reward');
+    location.hash = target;
+    reward.style.zIndex = '42';
+    reward.style.clipPath = 'circle(0px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
+    void reward.offsetWidth;
+    reward.style.transition = 'clip-path .8s cubic-bezier(.32,.72,.18,1)';
+    reward.style.clipPath = 'circle(' + R + 'px at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px)';
+
+    var rw = document.createElement('div'); rw.id = 'rippleWrap';
+    document.body.appendChild(rw);
+    for (var i = 0; i < 3; i++) {
+      var ring = document.createElement('div');
+      ring.className = 'rip';
+      ring.style.left = cx.toFixed(1) + 'px';
+      ring.style.top = cy.toFixed(1) + 'px';
+      var sz = Math.round(R * 0.5);
+      ring.style.width = sz + 'px'; ring.style.height = sz + 'px';
+      rw.appendChild(ring);
+      (function (ring, i) {
+        setTimeout(function () {
+          ring.style.transition = 'transform .78s cubic-bezier(.22,.8,.2,1), opacity .78s ease';
+          ring.style.transform = 'translate(-50%,-50%) scale(' + (2.6 + i * 0.35).toFixed(2) + ')';
+          ring.style.opacity = '0';
+        }, 20 + i * 90);
+      })(ring, i);
+    }
+
+    setTimeout(function () {
+      reward.style.clipPath = ''; reward.style.transition = ''; reward.style.zIndex = '';
+      if (rw.parentNode) rw.parentNode.removeChild(rw);
+      exiting = false;
+    }, 900);
+  }
 
   /* 新转场：红金长方体从下方升起盖住整屏，盖满后再整体升出，露出奖励页 */
   function barsExit(target) {
@@ -1976,6 +2206,14 @@
       nlRoot.classList.remove('nl-closing');
       void nlRoot.offsetWidth;
       nlRoot.classList.add('nl-closing');
+      // 抽人页退场时，红包页的内容重新“浮”回来
+      var lotBack = document.querySelector('.lottery');
+      if (lotBack) {
+        lotBack.classList.remove('back-in');
+        void lotBack.offsetWidth;
+        setTimeout(function () { lotBack.classList.add('back-in'); }, 360);
+        nlTimers.push(setTimeout(function () { lotBack.classList.remove('back-in'); }, 1800));
+      }
       clearTimeout(nlCloseTimer);
       nlCloseTimer = setTimeout(function () {
         nlRoot.style.display = 'none';
