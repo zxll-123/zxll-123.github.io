@@ -320,6 +320,8 @@
            border:1px solid rgba(255,214,150,.55); box-shadow:0 0 18px rgba(255,170,60,.30) inset,0 4px 14px rgba(0,0,0,.28);
            text-shadow:0 1px 6px rgba(120,20,0,.6); }
   .nl-num b{ font-size:1.4em; color:#fff3c9; letter-spacing:0; }
+  .nl-num.pop{ animation:numPop .55s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes numPop{ 0%{transform:scale(.55)} 55%{transform:scale(1.14)} 100%{transform:scale(1)} }
   .nl-open .nl-num{ animation:nlIn .5s cubic-bezier(.22,1,.36,1) backwards; animation-delay:.72s; }
   .nl-go{
     min-width:200px; padding:14px 38px; border:0; border-radius:999px; cursor:pointer;
@@ -571,7 +573,7 @@
     <div class="nl-win" id="nlWin"></div>
     <div class="nl-wrap">
       <h1 class="nl-title">抽奖</h1>
-      <p class="nl-sub">一格一个字 · 横着一排是一个名字 · 共 <b>48</b> 人</p>
+      <p class="nl-sub">一格一个字 · 横着一排是一个名字</p>
       <div class="nl-grid" id="nlGrid">
         <div class="nl-cell" id="nl0">?</div>
         <div class="nl-cell" id="nl1">?</div>
@@ -593,7 +595,7 @@
       <p class="nl-num" id="nlNum" style="display:none"><b>0</b> 人</p>
       <button class="nl-go" id="nlGo" type="button">开 始 抽 取</button>
       <p class="nl-tip" id="nlTip"></p>
-      <p class="nl-meta" id="nlMeta">剩余 <b>42</b> 人</p>
+      <p class="nl-meta" id="nlMeta"></p>
       <button class="nl-reset" id="nlReset" type="button">↺ 重新开始</button>
     </div>
   </div>
@@ -1071,7 +1073,7 @@
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].textContent = '?'; nlCells[i].className = 'nl-cell'; nlCells[i].style.display = ''; }
       if (nlRow4) nlRow4.style.display = 'none';
       nlTip.textContent = '';
-      nlMeta.innerHTML = '剩余 <b>' + nlPool.length + '</b> 人';
+      nlMeta.innerHTML = '';
       nlGo.disabled = false;
       nlGo.textContent = '开 始 抽 取';
     }
@@ -1093,9 +1095,48 @@
       var seen = nlSeenPages();
       return seen.length ? seen[seen.length - 1] : 0;
     }
+    /* 屏幕装不下时（4 人局/矮屏）整体收小，保证宫格与按钮都在屏内 */
+    function nlFitBoard() {
+      if (!nlGrid) return;
+      var vh = window.innerHeight;
+      var gap = parseFloat(getComputedStyle(nlGrid).columnGap) || 14;
+      if (nlGrid.style.maxWidth) {
+        nlGrid.style.maxWidth = '';
+        for (var z = 0; z < nlCells.length; z++) { nlCells[z].style.maxWidth = ''; nlCells[z].style.fontSize = ''; }
+        if (nlRow4) for (var z2 = 0; z2 < nlRow4.children.length; z2++) nlRow4.children[z2].style.maxWidth = '';
+        if (nlRow4) nlRow4.style.maxWidth = '';
+      }
+      var others = 0;
+      var kids = document.querySelectorAll('#namelot .nl-wrap > *');
+      for (var i = 0; i < kids.length; i++) {
+        var el = kids[i];
+        if (el === nlGrid || el === nlRow4) continue;
+        var cs = getComputedStyle(el);
+        if (cs.display === 'none') continue;
+        others += el.offsetHeight + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+      }
+      var gcs = getComputedStyle(nlGrid);
+      others += (parseFloat(gcs.marginTop) || 0) + (parseFloat(gcs.marginBottom) || 0);
+      var rows = (nlRow4 && getComputedStyle(nlRow4).display !== 'none') ? 4 : 3;
+      if (rows === 4) others += (parseFloat(getComputedStyle(nlRow4).marginBottom) || 0) + 8;
+      var cw = nlCells[0].offsetWidth || 120;
+      var need = others + rows * cw * 1.02 + (rows - 1) * gap + 34;
+      if (need <= vh) return;
+      var avail = vh - others - 34 - (rows - 1) * gap;
+      var S = Math.floor(avail / rows / 1.02);
+      S = Math.max(72, S);
+      nlGrid.style.maxWidth = (3 * S + 2 * gap) + 'px';
+      if (nlRow4) {
+        nlRow4.style.maxWidth = (4 * S + 3 * gap) + 'px';
+        for (var j = 0; j < nlRow4.children.length; j++) nlRow4.children[j].style.maxWidth = S + 'px';
+      }
+      var fs = Math.max(24, Math.min(68, Math.round(S * 0.44)));
+      for (var k = 0; k < nlCells.length; k++) { nlCells[k].style.fontSize = fs + 'px'; nlCells[k].style.maxHeight = S * 1.02 + 'px'; }
+    }
+
     function nlPaint(names) {
       for (var i = 0; i < nlCells.length; i++) { nlCells[i].className = 'nl-cell'; nlCells[i].textContent = '?'; nlCells[i].style.display = ''; }
-      if (nlRow4) nlRow4.style.display = 'none';
+      if (nlRow4) { nlRow4.style.display = 'none'; nlRow4.style.maxHeight = ''; nlRow4.style.overflow = 'visible'; nlRow4.style.opacity = '1'; }
       if (!names || !names.length) return;
       for (var r = 0; r < 3; r++) {
         var nm = names[r];
@@ -1115,16 +1156,17 @@
           else { c4.style.display = 'none'; }
         }
       }
+      nlFitBoard();
     }
     function nlShow() {
       if (!nlPool) nlInit();
       nlClearTimers();
       nlBulbHide();
       nlPaint(nlLastRes ? nlLastRes.slice(0, 3) : null);
-      nlTip.textContent = (nlLastRes && nlLastRes.length) ? ('第 ' + nlCount + ' 次（' + nlLastRes.length + ' 人）：' + nlLastRes.join('、')) : '';
+      nlTip.textContent = (nlLastRes && nlLastRes.length) ? ('第 ' + nlCount + ' 次：' + nlLastRes.join('、')) : '';
       var pg = nlCurPage();
       var seenAll = nlSeenPages();
-      nlMeta.innerHTML = (nlCount ? ('第 <b>' + nlCount + '</b> 次 · 本次 <b>' + (nlLastRes ? nlLastRes.length : 0) + '</b> 人 · ') : '') + '当前第 ' + (pg ? pg : '—') + ' 页' + (seenAll.length ? '（已点 ' + seenAll.join('·') + '）' : '') + ' · 剩余 <b>' + nlPool.length + '</b> 人';
+      nlMeta.innerHTML = (nlCount ? ('第 <b>' + nlCount + '</b> 次 · ') : '') + '当前第 ' + (pg ? pg : '—') + ' 页' + (seenAll.length ? '（已点 ' + seenAll.join('·') + '）' : '');
       if (nlNum) { nlNum.style.display = nlLastRes ? 'block' : 'none'; if (nlLastRes) nlNum.innerHTML = '本次抽 <b>' + nlLastRes.length + '</b> 人'; }
       if (nlPool.length === 0) {
         nlGo.disabled = true;
@@ -1315,7 +1357,9 @@
       nlBulbHide();
       // 爆炸后只重建 3×3 这一屏：第 4 行收起，保证整块框完整落在屏幕里
       if (nlRow4) nlRow4.style.display = 'none';
-      if (nlNum) nlNum.style.marginTop = '14px';
+      if (nlNum) nlNum.style.marginTop = '28px';
+      if (nlGrid) { nlGrid.style.maxWidth = ''; for (var fz = 0; fz < nlCells.length; fz++) { nlCells[fz].style.fontSize = ''; nlCells[fz].style.maxHeight = ''; } }
+      nlFitBoard();
       nlFxHidden = nlFxHidden.filter(function (el) { return nlCells.indexOf(el) < 9; });
       if (nlRoot) nlRoot.scrollTop = 0;
 
@@ -1357,15 +1401,15 @@
           nlFxShards.splice(q, 1);
         }
       }, 1300);
-      nlFxTimer(function () { if (nlRoot) nlRoot.scrollTop = 0; nlBulbShow(); }, 1350);
-      nlFxTimer(function () { nlFwStart(); }, 2850);
+      nlFxTimer(function () { if (nlRoot) nlRoot.scrollTop = 0; nlBulbShow(); }, 1200);
       nlFxTimer(function () {
         nlWinShow();
         nlRolling = false;
         if (nlPool.length === 0) { nlGo.disabled = true; nlGo.textContent = '全 部 抽 完'; }
         else { nlGo.disabled = false; nlGo.textContent = '再 抽 一 次'; }
         nlTip.textContent = '第 ' + nlCount + ' 次：抽奖器崩坏了 ✦ 无敌美少女sun老师 ✦';
-      }, 4500);
+      }, 1600);
+      nlFxTimer(function () { nlFwStart(); }, 2100);
     }
 
     /* ---- 烟花 ---- */
@@ -1538,7 +1582,24 @@
       nlCount++;
       var isFinal = (nlCount === 10);
       nlLastRes = res;
-      nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 本次 <b>' + res.length + '</b> 人 · 剩余 <b>' + nlPool.length + '</b> 人';
+      nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次';
+
+      /* 先抽“本次抽几个人”，第一时间亮出来，再开始滚格 */
+      if (nlNum) {
+        nlNum.style.display = 'block';
+        nlNum.classList.remove('pop');
+        var fakeSeq = [2, 3, 4, 3, 2, 4], fi = 0;
+        var ivNum = setInterval(function () {
+          nlNum.innerHTML = '本次抽 <b>' + fakeSeq[(fi++) % fakeSeq.length] + '</b> 人';
+        }, 90);
+        nlTimers.push(ivNum);
+        var tNum = setTimeout(function () {
+          clearInterval(ivNum);
+          nlNum.innerHTML = '本次抽 <b>' + res.length + '</b> 人';
+          nlNum.classList.add('pop');
+        }, 620);
+        nlTimers.push(tNum);
+      }
 
       var slots = [];
       var order = 0;
@@ -1552,10 +1613,31 @@
         }
       }
       var hasRow4 = !!res[3];
-      var row4Base = (isFinal ? 1750 : 520) + order * 100 + 160;
+      var row4Base = (isFinal ? 1750 : 520) + (order - 1) * 100 + 620;
       if (hasRow4) {
         var nm4 = res[3];
-        nlRow4.style.display = 'flex';
+        if (!isFinal) {
+          nlRow4.style.display = 'flex';
+          nlRow4.style.transition = '';
+          nlRow4.style.maxHeight = '0px';
+          nlRow4.style.overflow = 'hidden';
+          nlRow4.style.opacity = '0';
+          var tExp = setTimeout(function () {
+            nlRow4.style.transition = 'max-height .55s cubic-bezier(.22,1,.36,1), opacity .4s ease';
+            nlRow4.style.maxHeight = '280px';
+            nlRow4.style.opacity = '1';
+            var tExpEnd = setTimeout(function () {
+              nlRow4.style.transition = '';
+              nlRow4.style.maxHeight = 'none';
+              nlRow4.style.overflow = 'visible';
+            }, 620);
+            nlTimers.push(tExpEnd);
+          }, row4Base);
+          nlTimers.push(tExp);
+          row4Base = row4Base + 200;
+        } else {
+          nlRow4.style.display = 'flex';
+        }
         for (var i4 = 0; i4 < 4; i4++) {
           var c4 = nlCells[9 + i4];
           if (i4 < nm4.length) {
@@ -1571,6 +1653,8 @@
         }
       }
 
+      nlFitBoard();
+
       var totalSlots = slots.length;
       var doneSlots = 0;
       function nlFinishOne() {
@@ -1578,13 +1662,12 @@
         if (doneSlots >= totalSlots) {
           nlRolling = false;
           if (nlGrid) nlGrid.classList.remove('nl-wreck');
-          nlTip.textContent = '第 ' + nlCount + ' 次（' + res.length + ' 人）：' + res.join('、');
-          if (nlNum) { nlNum.style.display = 'block'; nlNum.innerHTML = '本次抽 <b>' + res.length + '</b> 人'; }
+          nlTip.textContent = '第 ' + nlCount + ' 次：' + res.join('、');
           var moreFixed = !nlFixUsed[0] || (seen.indexOf(4) > -1 && !nlFixUsed[4]);
           if (nlPool.length === 0 && !moreFixed) {
             nlGo.disabled = true;
             nlGo.textContent = '全 部 抽 完';
-            nlMeta.innerHTML = '全部 ' + NL_NAMES.length + ' 人已抽出';
+            nlMeta.innerHTML = '名单抽完啦';
           } else {
             nlGo.disabled = false;
             nlGo.textContent = '再 抽 一 次';
@@ -1664,7 +1747,7 @@
             if (nlGrid) nlGrid.classList.remove('nl-wreck');
             nlRolling = false;
             nlTip.textContent = '第 ' + nlCount + ' 次：抽奖器崩坏了 ✦ 符号乱码 ✦';
-            nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 本次 <b>' + people + '</b> 人 · 剩余 <b>' + nlPool.length + '</b> 人';
+            nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次';
             if (nlNum) { nlNum.style.display = 'block'; nlNum.innerHTML = '本次抽 <b>' + people + '</b> 人'; }
             nlGo.disabled = true;
             nlGo.textContent = '✦ 崩 坏 中 ✦';
