@@ -241,6 +241,27 @@
   .nl-row4{ display:flex; justify-content:center; gap:clamp(10px,1.8vw,18px); width:100%;
             margin:0 auto clamp(20px,3.6vh,36px); }
   .nl-row4 .nl-cell{ flex:1 1 0; max-width:200px; aspect-ratio:1.02; }
+  .nl-bulbs{ position:fixed; inset:0; pointer-events:none; z-index:5; }
+  .nl-bulbs .bulb{ position:absolute; width:13px; height:13px; border-radius:50%;
+      background:currentColor; transform:translate(-50%,-50%) scale(0); opacity:0;
+      transition:transform .3s cubic-bezier(.34,1.56,.64,1), opacity .28s ease; }
+  .nl-bulbs .bulb.on{ transform:translate(-50%,-50%) scale(1); opacity:1;
+      animation:bulbPulse 1.05s ease-in-out infinite; }
+  @keyframes bulbPulse{
+      0%,100%{ box-shadow:0 0 6px 2px currentColor, 0 0 15px 4px currentColor; filter:brightness(.95); }
+      50%{ box-shadow:0 0 13px 5px currentColor, 0 0 30px 12px currentColor; filter:brightness(1.6); }
+  }
+  @keyframes nlGlitch{
+      0%{ transform:translate(0,0) } 18%{ transform:translate(-3px,2px) }
+      36%{ transform:translate(3px,-2px) } 54%{ transform:translate(-2px,-2px) }
+      72%{ transform:translate(2px,2px) } 100%{ transform:translate(0,0) }
+  }
+  .nl-cell.glitch{ animation:nlGlitch .16s steps(2) infinite !important;
+      color:#fff; text-shadow:2px 0 rgba(255,70,70,.95),-2px 0 rgba(70,170,255,.95);
+      border-color:rgba(255,255,255,.85) !important;
+      box-shadow:inset 0 0 24px rgba(255,255,255,.45), 0 0 26px rgba(255,140,60,.55) !important; }
+  .nl-grid.nl-wreck{ animation:nlWreck .34s steps(2) infinite; }
+  @keyframes nlWreck{ 0%{ filter:hue-rotate(0deg) } 50%{ filter:hue-rotate(30deg) } 100%{ filter:hue-rotate(0deg) } }
   .nl-cell{
     aspect-ratio:1.02; display:flex; align-items:center; justify-content:center;
     border-radius:clamp(12px,2vw,20px);
@@ -526,6 +547,7 @@
         <div class="nl-cell" id="nl7">?</div>
         <div class="nl-cell" id="nl8">?</div>
       </div>
+      <div class="nl-bulbs" id="nlBulbs" style="display:none"></div>
       <div class="nl-row4" id="nlRow4" style="display:none">
         <div class="nl-cell" id="nl9">?</div>
         <div class="nl-cell" id="nl10">?</div>
@@ -1060,6 +1082,7 @@
     function nlShow() {
       if (!nlPool) nlInit();
       nlClearTimers();
+      nlBulbHide();
       nlPaint(nlLastRes ? nlLastRes.slice(0, 3) : null);
       nlTip.textContent = (nlLastRes && nlLastRes.length) ? ('第 ' + nlCount + ' 次（' + nlLastRes.length + ' 人）：' + nlLastRes.join('、')) : '';
       var pg = nlCurPage();
@@ -1081,7 +1104,50 @@
       }
       return a;
     }
+    var NL_SYMS = ['✕','✚','◈','※','＃','＠','＊','％','＆','△','□','◇','▲','▼','●','○','◆','◎','§','¤','∮','‰','✱','✳','✖','✦','✧','☓','⚡','⚑','⚙','⌘','⁂','⁕','⍰','⌁'];
+    function nlRandSym() { return NL_SYMS[Math.floor(Math.random() * NL_SYMS.length)]; }
     function nlRandChar() { return NL_CHARS[Math.floor(Math.random() * NL_CHARS.length)]; }
+
+    var nlBulbs = document.getElementById('nlBulbs');
+    var nlGrid  = document.getElementById('nlGrid');
+    function nlBulbBuild() {
+      if (!nlBulbs || nlBulbs.children.length) return;
+      var cols = ['#ff3b30','#ff8a2b','#ffd23e','#4cd964','#2f9cff','#a06bff','#ff4fae'];
+      for (var i = 0; i < 34; i++) {
+        var b = document.createElement('span');
+        b.className = 'bulb';
+        b.style.color = cols[i % cols.length];
+        b.style.animationDelay = (i * 0.07).toFixed(2) + 's';
+        nlBulbs.appendChild(b);
+      }
+    }
+    function nlBulbShow() {
+      if (!nlBulbs || !nlGrid) return;
+      nlBulbBuild();
+      var g = nlGrid.getBoundingClientRect();
+      var cx = g.left + g.width / 2, cy = g.top + g.height / 2;
+      var rx = g.width / 2 + 30, ry = g.height / 2 + 26;
+      var list = nlBulbs.children, n = list.length;
+      for (var i = 0; i < n; i++) {
+        var a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        var ca = Math.cos(a), sa = Math.sin(a);
+        var px = Math.sign(ca) * Math.pow(Math.abs(ca), 0.62);
+        var py = Math.sign(sa) * Math.pow(Math.abs(sa), 0.62);
+        list[i].style.left = (cx + px * rx).toFixed(1) + 'px';
+        list[i].style.top = (cy + py * ry).toFixed(1) + 'px';
+        list[i].classList.remove('on');
+      }
+      nlBulbs.style.display = 'block';
+      for (var k = 0; k < n; k++) (function (b, k) {
+        var t = setTimeout(function () { b.classList.add('on'); }, k * 30);
+        nlTimers.push(t);
+      })(list[k], k);
+    }
+    function nlBulbHide() {
+      if (!nlBulbs) return;
+      nlBulbs.style.display = 'none';
+      for (var i = 0; i < nlBulbs.children.length; i++) nlBulbs.children[i].classList.remove('on');
+    }
     function nlDraw() {
       var seenPre = nlSeenPages();
       var hasFixedPre = !nlFixUsed[0] || (seenPre.indexOf(4) > -1 && !nlFixUsed[4]);
@@ -1092,6 +1158,8 @@
       nlGo.textContent = '抽 取 中…';
       nlTip.textContent = '';
       nlClearTimers();
+      nlBulbHide();
+      if (nlGrid) nlGrid.classList.remove('nl-wreck');
       for (var ci = 0; ci < nlCells.length; ci++) {
         nlCells[ci].className = 'nl-cell';
         nlCells[ci].textContent = '?';
@@ -1120,6 +1188,7 @@
         if (at > -1) nlPool.splice(at, 1);
       }
       nlCount++;
+      var isFinal = (nlCount === 10);
       nlLastRes = res;
       nlMeta.innerHTML = '第 <b>' + nlCount + '</b> 次 · 本次 <b>' + res.length + '</b> 人 · 剩余 <b>' + nlPool.length + '</b> 人';
 
@@ -1130,12 +1199,12 @@
         for (var col = 0; col < 3; col++) {
           var cell = nlCells[row * 3 + col];
           if (!nm) { cell.textContent = ''; cell.classList.add('empty'); continue; }
-          slots.push({ cell: cell, ch: nm.charAt(col), delay: 520 + order * 100, type: 'roll' });
+          slots.push({ cell: cell, ch: nm.charAt(col), delay: (isFinal ? 1750 : 520) + order * 100, type: 'roll' });
           order++;
         }
       }
       var hasRow4 = !!res[3];
-      var row4Base = 520 + order * 100 + 160;
+      var row4Base = (isFinal ? 1750 : 520) + order * 100 + 160;
       if (hasRow4) {
         var nm4 = res[3];
         nlRow4.style.display = 'flex';
@@ -1160,6 +1229,7 @@
         doneSlots++;
         if (doneSlots >= totalSlots) {
           nlRolling = false;
+          if (nlGrid) nlGrid.classList.remove('nl-wreck');
           nlTip.textContent = '第 ' + nlCount + ' 次（' + res.length + ' 人）：' + res.join('、');
           if (nlNum) { nlNum.style.display = 'block'; nlNum.innerHTML = '本次抽 <b>' + res.length + '</b> 人'; }
           var moreFixed = !nlFixUsed[0] || (seen.indexOf(4) > -1 && !nlFixUsed[4]);
@@ -1174,20 +1244,30 @@
         }
       }
 
+      if (isFinal) {
+        nlBulbShow();
+        if (nlGrid) nlGrid.classList.add('nl-wreck');
+        for (var g9 = 0; g9 < 9; g9++) {
+          nlCells[g9].classList.add('glitch');
+          nlCells[g9].textContent = nlRandSym();
+        }
+      }
       for (var si = 0; si < slots.length; si++) {
         if (slots[si].type === 'roll') {
-          slots[si].cell.classList.add('rolling');
-          slots[si].cell.textContent = nlRandChar();
+          if (!isFinal) slots[si].cell.classList.add('rolling');
+          slots[si].cell.textContent = isFinal ? nlRandSym() : nlRandChar();
         }
       }
       for (var sj = 0; sj < slots.length; sj++) {
         (function (slot) {
           if (slot.type === 'roll') {
-            var spin = setInterval(function (el) { el.textContent = nlRandChar(); }, 55, slot.cell);
+            var spin = setInterval(function (el) {
+              el.textContent = isFinal ? nlRandSym() : nlRandChar();
+            }, isFinal ? 34 : 55, slot.cell);
             nlTimers.push(spin);
             var t = setTimeout(function () {
               clearInterval(spin);
-              slot.cell.classList.remove('rolling');
+              slot.cell.classList.remove('rolling', 'glitch');
               slot.cell.textContent = slot.ch;
               slot.cell.classList.add('hit');
               nlFinishOne();
